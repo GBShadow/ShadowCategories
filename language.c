@@ -23,6 +23,7 @@
 #include <string.h>
 #include <pspreg.h>
 #include "language.h"
+#include "language_rules.h"
 #include "categories_lite.h"
 #include "category_lite_lang.h"
 #include "utils.h"
@@ -33,77 +34,65 @@ static const char *lang[] = { "ja", "en", "fr", "es", "de", "it", "nl", "pt", "r
 int lang_width[] = {1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1};
 
 LanguageContainer lang_container;
+static ScLangSnapshot lang_snapshot;
+
+static void publish_snapshot(void)
+{
+    for (size_t i = 0; i < SC_LANG_ENTRY_COUNT; i++) {
+        ((char **)&lang_container)[i] = lang_snapshot.entries[i];
+    }
+}
 
 int LoadLanguageContainer(void *data, int size)
 {
-    int res, j;
-    int i = 0;
-    char *p = data;
-    char line[256];
-
-    do {
-        sce_paf_private_memset(line, 0, sizeof(line));
-
-        if ((res = GetLine(p, size, line)) > 0) {
-            if (((char **) &lang_container)[i]) {
-                sce_paf_private_free(((char **) &lang_container)[i]);
-            }
-            for (j = 0; j < sce_paf_private_strlen(line); j++) {
-                if (line[j] == 0x5c) {
-                    line[j] = '\n';
-                }
-            }
-
-            ((char **) &lang_container)[i] = sce_paf_private_malloc(sce_paf_private_strlen(line) + 1);
-            sce_paf_private_strcpy(((char **) &lang_container)[i], line);
-
-            i++;
-        }
-
-        size -= res;
-        p += res;
-    } while (res > 0 && i < (int)(sizeof(lang_container) / sizeof(char **)));
-
-    if (i == (sizeof(lang_container) / sizeof(char **))) {
-        return 1;
+    if (!data || size <= 0) {
+        return 0;
     }
-
-    return 0;
+    if (sc_lang_parse_atomic((const char *)data, (size_t)size, 1, 0, &lang_snapshot) != SC_LANG_OK) {
+        return 0;
+    }
+    publish_snapshot();
+    return 1;
 }
 
 void LoadLanguage(int id, int location)
 {
     int loaded = 0;
-    union _d {
-        char *temp;
-        u32 *magic;
-    } d;
+    int safe_id = sc_lang_resolve_index(id, (int)(sizeof(lang) / sizeof(char *)), -1);
 
-    if (id >= 0 && id < (int)(sizeof(lang) / sizeof(char *))) {
+    if (safe_id >= 0) {
         char path[128];
-        sce_paf_private_snprintf(path, 128, "xx0:/seplugins/category_lite_%s.txt", lang[id]);
+        sce_paf_private_snprintf(path, sizeof(path), "xx0:/seplugins/category_lite_%s.txt", lang[safe_id]);
         SET_DEVICENAME(path, location);
         SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
 
         if (fd >= 0) {
-            int size = sceIoLseek(fd, 0, PSP_SEEK_END);
+            SceOff sz = sceIoLseek(fd, 0, PSP_SEEK_END);
             sceIoLseek(fd, 0, PSP_SEEK_SET);
 
-            d.temp = (char *)sce_paf_private_malloc(size);
-            sceIoRead(fd, d.temp, size);
-
-            // skip unicode BOM (if present)
-            loaded = ISSET(*d.magic & 0xFFFFFF, 0xBFBBEF) ? 3 : 0;
-
-            loaded = LoadLanguageContainer(d.temp + loaded, size - loaded);
-
-            sce_paf_private_free(d.temp);
+            if (sz >= 3 && sz <= 8192) {
+                char *temp = (char *)sce_paf_private_malloc((size_t)sz);
+                if (temp) {
+                    int nread = sceIoRead(fd, temp, (SceSize)sz);
+                    int complete = (nread == (int)sz);
+                    if (sc_lang_parse_atomic(temp, (size_t)(complete ? nread : 0),
+                                             complete, 1, &lang_snapshot) == SC_LANG_OK) {
+                        publish_snapshot();
+                        loaded = 1;
+                    }
+                    sce_paf_private_free(temp);
+                }
+            }
+            sceIoClose(fd);
         }
     }
 
     if (!loaded) {
-        // not doing unicode BOM check here, all the source files must not
-        // contain the BOM without exceptions
-        LoadLanguageContainer(category_lite_lang, size_category_lite_lang);
+        /* Embedded catalogs must never contain a UTF-8 BOM. */
+        if (sc_lang_parse_atomic((const char *)category_lite_lang,
+                                 (size_t)size_category_lite_lang,
+                                 1, 0, &lang_snapshot) == SC_LANG_OK) {
+            publish_snapshot();
+        }
     }
 }

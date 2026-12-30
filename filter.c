@@ -18,55 +18,25 @@
  */
 
 #include <pspiofilemgr.h>
+#include <string.h>
 #include "psppaf.h"
 #include "utils.h"
 #include "config.h"
+#include "filter_rules.h"
 #include "logger.h"
 
 extern int model;
 
 static char *filter_data = NULL;
-static SceSize filter_size;
-static int counter;
+static SceSize filter_size = 0;
+static int filter_complete = 0;
 
 int check_filter(const char *str)
 {
-    int c = counter;
-    char *buf = filter_data;
-
-    if(filter_data == NULL) {
+    if(filter_data == NULL || !filter_complete || str == NULL) {
         return 0;
     }
-    kprintf("checking <<%s>> in filter\n", str);
-    while(c) {
-        while(!*buf) {
-            buf++;
-        }
-        kprintf("veryfing %s\n", buf);
-        if(sce_paf_private_strcmp(buf, str) == 0) {
-            kprintf("match for [%s]\n", str);
-            return 1;
-        }
-        buf += sce_paf_private_strlen(buf);
-        c--;
-    }
-    return 0;
-}
-
-static int split_filters()
-{
-    int count = 0;
-    for(u32 i = 0; i < filter_size; i++) {
-        if(filter_data[i] == '\r') {
-            kprintf("founr CR\n");
-            filter_data[i] = 0;
-        } else if(filter_data[i] == '\n') {
-            kprintf("found LF\n");
-            filter_data[i] = 0;
-            count++;
-        }
-    }
-    return count;
+    return sc_filter_match_exact(filter_data, (size_t)filter_size, filter_complete, str, strlen(str));
 }
 
 void unload_filter()
@@ -75,6 +45,8 @@ void unload_filter()
         sce_paf_private_free(filter_data);
         filter_data = NULL;
     }
+    filter_size = 0;
+    filter_complete = 0;
 }
 
 int load_filter()
@@ -90,14 +62,27 @@ int load_filter()
     sce_paf_private_snprintf(filebuf, sizeof(filebuf), "xx0:/seplugins/gclite_filter.txt");
     SET_DEVICENAME(filebuf, model == 4 ? INTERNAL_STORAGE : MEMORY_STICK);
     if((fd = sceIoOpen(filebuf, PSP_O_RDONLY, 0777)) >= 0) {
-        filter_size = sceIoLseek(fd, 0, PSP_SEEK_END);
+        SceOff sz = sceIoLseek(fd, 0, PSP_SEEK_END);
         sceIoLseek(fd, 0, PSP_SEEK_SET);
+        if(sz <= 0 || sz > 65536) {
+            sceIoClose(fd);
+            return -1;
+        }
+        filter_size = (SceSize)sz;
         filter_data = sce_paf_private_malloc(filter_size);
-        sceIoRead(fd, filter_data, filter_size);
+        if(!filter_data) {
+            sceIoClose(fd);
+            filter_size = 0;
+            return -1;
+        }
+        int nread = sceIoRead(fd, filter_data, filter_size);
         sceIoClose(fd);
-        counter = split_filters();
-        kprintf("total filter strings: %i\n", counter);
-        return 0;
+        if(nread == (int)filter_size) {
+            filter_complete = 1;
+            return 0;
+        }
+        unload_filter();
+        return -1;
     } else {
         kprintf("filter not found\n");
     }
