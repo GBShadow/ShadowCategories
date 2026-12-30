@@ -37,7 +37,7 @@ extern int game_plug;
 extern int model;
 extern int context_mode;
 
-char user_buffer[256];
+extern char user_buffer[256];
 
 int unload = 0;
 int lang_id = 1;
