@@ -1,4 +1,4 @@
-# 🧭 Índice de Conhecimento e Governança — gclite
+# 🧭 Índice de Conhecimento e Governança — ShadowCategories
 
 Este documento é o catálogo central de governança, arquitetura e histórico deste repositório.
 Qualquer desenvolvedor ou agente de IA que trabalhar neste projeto deve consultar e alimentar as tabelas abaixo.
@@ -32,6 +32,7 @@ Qualquer desenvolvedor ou agente de IA que trabalhar neste projeto deve consulta
 
 | ID | Sintoma / Título | Data | Arquivo |
 | :--- | :--- | :--- | :--- |
+| `ERR-001` | [Overflow de 1 byte em filebuf[32] corrompe config.mode no load_filter()](./erros/ERR-001-overflow-filebuf-corrompe-config-mode.md) | 2026-12-30 | `ERR-001-overflow-filebuf-corrompe-config-mode.md` |
 
 ---
 
