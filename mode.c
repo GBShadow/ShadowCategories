@@ -41,6 +41,8 @@ int by_category_mode;
 extern u32 text_addr_game, text_size_game;
 //static void *GetSelectionArg;
 static void *class_buffer = NULL;
+static u32 tramp_write4[6] __attribute__((aligned(8)));
+static u32 tramp_read12[6] __attribute__((aligned(8)));
 extern char user_buffer[256];
 
 Category *folder_list[2] = { NULL, NULL };
@@ -181,10 +183,104 @@ wchar_t *GetCategoryTitle(int number)
     return NULL;
 }
 
+static int HijackGameClass_66x(int items)
+{
+    u32 text_addr = text_addr_game;
+    u32 text_end = text_addr + text_size_game;
+    u32 original_addr = text_addr + 0x2E990;
+    u32 orig_hi = (original_addr + 0x8000u) >> 16;
+    u32 orig_lo = original_addr & 0xFFFFu;
+    u32 end_off = 828u + (u32)(items * 12);
+    int size = 816 + 12 + (items * 12);
+
+    /* Validate all expected 6.61 opcodes before modifying any instruction. */
+    if (_lw(text_addr + 0x1AAC4) != 0x24110007u ||
+        _lw(text_addr + 0x1AAFC) != 0x24110007u ||
+        _lw(text_addr + 0x1AB68) != 0x2650039Cu ||
+        _lw(text_addr + 0x1ABD8) != 0x2650039Cu ||
+        _lw(text_addr + 0x1AF4C) != 0x2A420008u ||
+        _lw(text_addr + 0x1AFEC) != 0x2A420008u ||
+        _lw(text_addr + 0x1B174) != 0x24110007u ||
+        (_lw(text_addr + 0x0184C) & 0xFFFF0000u) != 0x3C020000u ||
+        (_lw(text_addr + 0x01850) & 0xFC000000u) != 0x08000000u ||
+        (_lw(text_addr + 0x01854) & 0xFFFF0000u) != 0xAC430000u ||
+        (_lw(text_addr + 0x098D8) & 0xFFFF0000u) != 0x3C020000u ||
+        (_lw(text_addr + 0x098DC) & 0xFFFF0000u) != 0x8C430000u) {
+        kprintf("HijackGameClass_66x: signature mismatch, skipping\n");
+        return -1;
+    }
+
+    if (class_buffer) {
+        sce_paf_private_free(class_buffer);
+    }
+    class_buffer = sce_paf_private_malloc(size);
+    if (!class_buffer) {
+        kprintf("HijackGameClass_66x: malloc(%i) failed\n", size);
+        return -1;
+    }
+    sce_paf_private_memset(class_buffer, 0, size);
+    *(void **)original_addr = class_buffer;
+
+    /* Expand the 8 hardcoded bucket loops/bounds to `items`. */
+    _sh((u16)(items - 1), text_addr + 0x1AAC4);
+    _sh((u16)(items - 1), text_addr + 0x1AAFC);
+    _sh((u16)end_off,     text_addr + 0x1AB68);
+    _sh((u16)end_off,     text_addr + 0x1ABD8);
+    _sh((u16)items,       text_addr + 0x1AF4C);
+    _sh((u16)items,       text_addr + 0x1AFEC);
+    _sh((u16)(items - 1), text_addr + 0x1B174);
+
+    /* Redirect interior +4 write (preserving $v0) and +12 read. */
+    u32 ret_write4 = (text_addr & 0xF0000000u) | ((_lw(text_addr + 0x01850) & 0x03FFFFFFu) << 2);
+    u32 orig_lui_w4 = _lw(text_addr + 0x0184C);
+    tramp_write4[0] = 0x3C010000u | orig_hi;            /* lui $at, orig_hi */
+    tramp_write4[1] = 0x8C210000u | orig_lo;            /* lw  $at, orig_lo($at) */
+    tramp_write4[2] = 0xAC230004u;                      /* sw  $v1, 4($at) */
+    tramp_write4[3] = orig_lui_w4;                      /* lui $v0, orig_hi (restore) */
+    tramp_write4[4] = 0x08000000u | ((ret_write4 & 0x0FFFFFFCu) >> 2);
+    tramp_write4[5] = NOP_OPCODE;
+
+    MAKE_JUMP(text_addr + 0x0184C, tramp_write4);
+    _sw(NOP_OPCODE, text_addr + 0x01850);
+    _sw(NOP_OPCODE, text_addr + 0x01854);
+
+    u32 ret_read12 = text_addr + 0x098E0;
+    tramp_read12[0] = 0x3C020000u | orig_hi;            /* lui $v0, orig_hi */
+    tramp_read12[1] = 0x8C420000u | orig_lo;            /* lw  $v0, orig_lo($v0) */
+    tramp_read12[2] = 0x8C43000Cu;                      /* lw  $v1, 12($v0) */
+    tramp_read12[3] = 0x08000000u | ((ret_read12 & 0x0FFFFFFCu) >> 2);
+    tramp_read12[4] = NOP_OPCODE;
+    tramp_read12[5] = NOP_OPCODE;
+
+    MAKE_JUMP(text_addr + 0x098D8, tramp_read12);
+    _sw(NOP_OPCODE, text_addr + 0x098DC);
+
+    /* Rewrite all `addiu rd, rs, orig_lo` references into `lw rd, orig_lo(rs)`. */
+    u32 match = 0x24000000u | orig_lo;
+    int patched = 0;
+    for (u32 addr = text_addr; addr < text_end; addr += 4) {
+        u32 read = _lw(addr);
+        if ((read & 0xFC00FFFFu) == match) {
+            if ((read & 0x03E00000u) && (read & 0x001F0000u)) {
+                _sw((read & 0x03FFFFFFu) | 0x8C000000u, addr);
+                patched++;
+            }
+        }
+    }
+
+    ClearCaches();
+    kprintf("HijackGameClass_66x: ok, items=%i, size=%i, refs=%i, buf=%08X\n",
+            items, size, patched, (u32)class_buffer);
+    return 0;
+}
+
 void HijackGameClass(int items)
 {
+    if (patch_index == FW_660) {
+        HijackGameClass_66x(items);
+        return;
+    }
     if (patch_index) {
-        // SCE made it a little more dynamic in 6.30+, so this hack is no longer needed :)
         return;
     }
 
