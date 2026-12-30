@@ -24,6 +24,7 @@
 #include "categories_lite.h"
 #include "vshitem.h"
 #include "utils.h"
+#include "catalog_rules.h"
 #include "profile_rules.h"
 #include "logger.h"
 #include "config.h"
@@ -41,6 +42,7 @@ extern char currfw[5];
 int by_category_mode;
 extern u32 text_addr_game, text_size_game;
 //static void *GetSelectionArg;
+static int active_folder_limit = 8;
 static void *class_buffer = NULL;
 static u32 tramp_write4[6] __attribute__((aligned(8)));
 static u32 tramp_read12[6] __attribute__((aligned(8)));
@@ -98,6 +100,11 @@ int CategorizeGamePatched(void *unk, int folder, int unk2)
     kprintf("called\n");
     ensure_category_cache(global_pos);
 
+    /* Never write past active allocated buckets (SC-02 native fallback). */
+    if (cached_raw_count > active_folder_limit) {
+        return CategorizeGame(unk, -1, unk2);
+    }
+
     for (int idx = 0; idx < cached_count; idx++) {
         Category *p = cached_cats[idx];
         char *name = &p->name;
@@ -109,14 +116,22 @@ int CategorizeGamePatched(void *unk, int folder, int unk2)
     }
 
     /* uncategorized */
-    return CategorizeGame(unk, base + (cached_count > 0 ? cached_count - 1 : 0), unk2);
+    int fallback_idx = cached_count > 0 ? cached_count - 1 : 0;
+    if (fallback_idx >= active_folder_limit) {
+        fallback_idx = active_folder_limit - 1;
+    }
+    return CategorizeGame(unk, base + fallback_idx, unk2);
 }
 
 int scePafAddGameItemsPatched(void *unk, int count, void *unk2)
 {
     kprintf("called, count: %i\n", count);
     if(count == 3) {
-        count = CountCategories(folder_list, global_pos);
+        int total = CountCategories(folder_list, global_pos);
+        if (total > active_folder_limit) {
+            return scePafAddGameItems(unk, count, unk2);
+        }
+        count = total;
     }
     return scePafAddGameItems(unk, count, unk2);
 }
@@ -200,7 +215,8 @@ wchar_t *GetCategoryTitle(int number)
             name += 4;
         }
         if(config.catsort && p->mtime != 1) {
-            gc_utf8_to_unicode((wchar_t *) user_buffer, name+2);
+            size_t skip = sc_sort_prefix_len(name, (size_t)sce_paf_private_strlen(name));
+            gc_utf8_to_unicode((wchar_t *) user_buffer, name + skip);
         } else {
             gc_utf8_to_unicode((wchar_t *) user_buffer, name);
         }
@@ -314,12 +330,14 @@ static int HijackGameClass_66x(int items)
 void HijackGameClass(int items)
 {
     if (patch_index == FW_660) {
-        HijackGameClass_66x(items);
+        active_folder_limit = (HijackGameClass_66x(items) == 0) ? items : 8;
         return;
     }
     if (patch_index) {
+        active_folder_limit = 8;
         return;
     }
+    active_folder_limit = items;
 
     /* There's a class inside game_plugin_module that is way to small for
      all the crap we want to do. We need to take control of it to supply

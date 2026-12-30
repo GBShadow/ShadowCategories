@@ -324,7 +324,7 @@ int sceIoDclosePatched(SceUID fd)
     if(config.mode == MODE_FOLDER && fd == game_dfd) {
         // add the uncategorized content in folder mode
         if(uncategorized) {
-            AddCategory(folder_list, lang_container.msg_uncategorized, 1, 0);
+            AddCategory(folder_list, lang_container.msg_uncategorized, 1, global_pos);
         }
         game_dfd = -1;
     }

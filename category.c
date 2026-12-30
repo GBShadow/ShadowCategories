@@ -27,58 +27,39 @@
 
 static const char *eboot_types[] = { "EBOOT.PBP", "PARAM.PBP", "PBOOT.PBP" };
 
+static int category_comes_after(const Category *a, const Category *b, u32 catsort)
+{
+    int a_uncat = (a->mtime == 1u);
+    int b_uncat = (b->mtime == 1u);
+
+    /* Uncategorized (mtime == 1 sentinel) is always strictly last in both sort modes. */
+    if (a_uncat != b_uncat) {
+        return a_uncat > b_uncat;
+    }
+    if (catsort) {
+        return sce_paf_private_strcmp(&a->name, &b->name) > 0;
+    }
+    if (a->mtime != b->mtime) {
+        return a->mtime < b->mtime;
+    }
+    return sce_paf_private_strcmp(&a->name, &b->name) > 0;
+}
+
 Category *GetNextCategory(Category *head[], Category *prev, int location)
 {
-
-    Category *newest = NULL;
+    Category *best = NULL;
     Category *p = (Category *) head[location];
 
-    if(config.catsort) {
-        char *name = NULL;
-        char *last = prev ? &prev->name : NULL;
-
-        while (p) {
-            if (!last || sce_paf_private_strcmp(&p->name, last) > 0) {
-                if(!name || sce_paf_private_strcmp(&p->name, name) < 0) {
-                    name = &p->name;
-                    newest = p;
-                }
+    while (p) {
+        if (!prev || category_comes_after(p, prev, config.catsort)) {
+            if (!best || category_comes_after(best, p, config.catsort)) {
+                best = p;
             }
-
-            p = p->next;
         }
-
-    } else {
-        while (p) {
-            int after_prev = 1;
-            if (prev) {
-                if (p->mtime > prev->mtime) {
-                    after_prev = 0;
-                } else if (p->mtime == prev->mtime &&
-                           sce_paf_private_strcmp(&p->name, &prev->name) <= 0) {
-                    after_prev = 0;
-                }
-            }
-            if (after_prev) {
-                int is_better = 0;
-                if (!newest) {
-                    is_better = 1;
-                } else if (p->mtime > newest->mtime) {
-                    is_better = 1;
-                } else if (p->mtime == newest->mtime &&
-                           sce_paf_private_strcmp(&p->name, &newest->name) < 0) {
-                    is_better = 1;
-                }
-                if (is_better) {
-                    newest = p;
-                }
-            }
-
-            p = p->next;
-        }
+        p = p->next;
     }
 
-    return newest;
+    return best;
 }
 
 void ClearCategories(Category *head[], int location)
