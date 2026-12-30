@@ -172,12 +172,12 @@ typedef union _dpath {
     const char *path;
 } dpath;
 
-#define SET_DEVICENAME(p, l) { \
+#define SET_DEVICENAME(p, l) do { \
     dpath __d; \
     __d.path = (p); \
     *__d.device = XOR_KEY; \
     *__d.device ^= (l) == MEMORY_STICK ? XORED_MEMORY_STICK : XORED_INTERNAL_STORAGE; \
-}
+} while (0)
 
 // Functions in: multims.c
 void PatchVshmain(u32 text_addr);
