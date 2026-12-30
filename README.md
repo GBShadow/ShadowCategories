@@ -1,5 +1,7 @@
 # ShadowCategories (Fork Privado de Game Categories Lite / `gclite`)
 
+**[Português (BR)](./README.md)** · **[English](./README.en.md)**
+
 Fork privado de desenvolvimento e modernização do **Game Categories Lite (`category_lite.prx`)**, plugin VSH/XMB para organizar jogos (ISO/CSO/ZSO), homebrews, PS1 Classics e DLCs em categorias/pastas no **PlayStation Portable (PSP)**.
 
 > **Nota sobre o repositório:** o GitHub não permite forks privados de repositórios públicos. Este repositório é um mirror/espelho privado com o remote `upstream` apontando para o repositório público original [`codestation/gclite`](https://github.com/codestation/gclite).
@@ -135,6 +137,29 @@ make test-host
 | **PSP não-Go · 6.60 ARK-4 (`M1b`), PRO-C2 (`M2/M3`), LME (`M4/M5`)** | **SEM EVIDÊNCIA** | Sem hardware disponível nesta rodada (assinatura `HijackGameClass_66x` protege contra patch parcial) |
 | **Cartão FAT32 ≥ 128 GB (`M6`) / CSO / ZSO / DLC** | **SEM EVIDÊNCIA** | Sem mídia/fixtures nesta rodada |
 | **PSP Go · 6.61 ARK-4 (`ef0:`, `M7`)** | **SEM EVIDÊNCIA** | Sem hardware PSP Go disponível nesta rodada |
+
+---
+
+## 🖥️ Hardware Testado
+
+- **Dispositivo validado:** **PSP-3000** (não-Go, `ms0:`)
+- **Firmware / CFW:** **6.61 com ARK-4 cIPL** (`PLUGINS.TXT`: `vsh, ms0:/seplugins/category_lite.prx, on`)
+- **Mídia testada:** Memory Stick / adaptador **FAT32 de 7,46 GB**
+- **Artefato validado:** `category_lite.prx` (`CONFIG_LANG=pt`, `48.850` bytes, `sha256=bedd4bd5bc3bb331fba792dcef21c135172c69fa1a000d269c870bc5920fd6a2`, compilado com `psp-gcc 15.2.0` / `0` warnings)
+
+> **Não testado em hardware nesta rodada:** PSP-1000/2000/E1000, **PSP Go (`ef0:`)**, firmware **6.60**, **PRO-C2**, **LME**, cartões **≥ 128 GB**, e fixtures dedicados de **CSO/ZSO/DLC**, filtro externo e 33+ categorias no aparelho.
+
+## 🐛 Reportar Bugs (Issues)
+
+Encontrou algum bug, crash, travamento, problema de tradução ou comportamento inesperado em outro modelo/CFW? **Abra uma Issue no repositório** descrevendo o ocorrido com o máximo de informações possível:
+
+- **Modelo do PSP:** (ex.: 1000, 2000, 3000, Street/E1000, Go)
+- **Firmware e CFW/versão:** (ex.: 6.61 ARK-4 cIPL, 6.60 PRO-C2, 6.61 LME)
+- **Driver ISO ativo:** (ex.: Inferno, NP9660, M33)
+- **Cartão / mídia:** capacidade, sistema de arquivos (FAT32) e se usa `ms0:` ou `ef0:`
+- **Configuração do plugin:** modo ativo (*Multi MS*, *Menu contextual* ou *Pastas*), prefixo (`CAT_` ou nenhum), idioma (`en`/`pt` embutido ou externo) e linha exata de `PLUGINS.TXT` / `VSH.TXT`
+- **Passos para reproduzir:** o que você fez e o que aconteceu (incluindo quantidade de categorias e nomes longos/acentos, se aplicável)
+- **Log (se possível):** compile com `DEBUG=1` (`scripts/build-psp.ps1 -DebugBuild`) e anexe `ms0:/category_lite.log` (ou `ef0:/category_lite.log`)
 
 ---
 
