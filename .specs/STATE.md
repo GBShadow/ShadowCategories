@@ -34,4 +34,4 @@ Nenhuma decisão de arquitetura ativa. As escolhas de produto A1–A7 e a aborda
 - **Next step:** demais plataformas seguem `SEM EVIDÊNCIA` (fixtures `__T33_*` e `__PLIM_*` removidos de `D:\`, `10` pastas originais intactas).
 - **Blockers:** sem hardware para `M1b`, `M2`–`M7`, `M6` (`≥ 128 GB`), `CSO/ZSO/DLC` e **PSP Go (`ef0:`)**.
 - **Uncommitted files:** `.specs/`, `STATE.md`, `scripts/deploy-psp.ps1` e `tests/psp/`.
-- **Branch:** `master` (sem push).
+- **Branch:** `main` (sincronizada com `origin/main`).
