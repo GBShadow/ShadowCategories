@@ -1,5 +1,7 @@
 # ShadowCategories (Private Fork of Game Categories Lite / `gclite`)
 
+![ShadowCategories](./assets/shadowcategories-banner-en.jpg)
+
 **[Português (BR)](./README.md)** · **[English](./README.en.md)**
 
 Development and modernization fork of **Game Categories Lite (`category_lite.prx`)**, a VSH/XMB user plugin to organize games (ISO/CSO/ZSO), homebrews, PS1 Classics, and DLCs into categories/folders on the **PlayStation Portable (PSP)**.
