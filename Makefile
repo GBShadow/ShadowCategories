@@ -17,20 +17,35 @@ OBJS = main.o category.o gcread.o gcpatches.o sysconf.o language.o
 OBJS += $(CATEGORY_MODES) $(HELPER) $(STUBS) 
 LIBS =  -lpsprtc -lpspreg
 
-EXTRA_TARGETS = category_lang
-EXTRA_CLEAN = category_lite_??.h
+EXTRA_TARGETS = category_lite_lang.h
+EXTRA_CLEAN = category_lite_??.h category_lite_lang.h .config_lang.last
 
 ifeq (x$(CONFIG_LANG), x)
 CONFIG_LANG = en
 endif
 
+LANG_FILE := lang/category_lite_$(CONFIG_LANG).txt
+ifneq ($(filter clean,$(MAKECMDGOALS)),clean)
+ifeq ($(wildcard $(LANG_FILE)),)
+$(error CONFIG_LANG '$(CONFIG_LANG)' invalido: $(LANG_FILE) nao encontrado)
+endif
+endif
+
+LAST_LANG := $(strip $(if $(wildcard .config_lang.last),$(shell cat .config_lang.last),))
+
 # use a psp-filer with VSH support or the plugin won't load on PRO firmware
 # edit: 6.20 Pro won't work with this. Bugs, bugs everywhere....
-all: category_lang
+all: category_lite_lang.h
 #	-psp-packer category_lite.prx
 
-category_lang:
-	bin2c lang/category_lite_$(CONFIG_LANG).txt category_lite_lang.h category_lite_lang
+.PHONY: FORCE
+FORCE:
+
+category_lite_lang.h: $(LANG_FILE) $(if $(filter-out $(CONFIG_LANG),$(LAST_LANG)),FORCE,)
+	bin2c $(LANG_FILE) category_lite_lang.h category_lite_lang
+	@echo $(CONFIG_LANG) > .config_lang.last
+
+language.o: category_lite_lang.h
 
 EXTRA_WARNS= -Wextra -Wfloat-equal -Wundef -Wshadow -Wpointer-arith -Wwrite-strings -Wunreachable-code
 CFLAGS =-O2 -Wall -G0 -std=c99 -fshort-wchar $(EXTRA_WARNS)

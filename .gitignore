@@ -1,6 +1,7 @@
 /category_lite.elf
 /category_lite.prx
 /category_lite_lang.h
+/.config_lang.last
 *.o
 *.d
 exports.c
