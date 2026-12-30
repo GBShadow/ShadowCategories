@@ -11,6 +11,7 @@ Qualquer desenvolvedor ou agente de IA que trabalhar neste projeto deve consulta
 
 | ID | Título | Status | Data | Arquivo |
 | :--- | :--- | :--- | :--- | :--- |
+| `DEC-TEC-001` | [Realocação da classe de categorias (8 → 32 buckets) no game_plugin_module 6.6x](./decisoes-tecnicas/DEC-TEC-001-hijack-game-class-66x-32-slots.md) | `vigente` | 2026-12-30 | `DEC-TEC-001-hijack-game-class-66x-32-slots.md` |
 
 ---
 
