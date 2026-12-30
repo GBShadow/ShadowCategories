@@ -98,32 +98,51 @@ powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1 -Clean
 
 ---
 
-## 🎮 Uso e Instalação (Referência)
+## 🎮 Uso e Instalação (Referência e Recuperação)
 
-Copie `category_lite.prx` (e opcionalmente `category_lite_<idioma>.txt` e `gclite_filter.txt`) para `ms0:/seplugins/` (ou `ef0:/seplugins/` no PSP Go).
+Copie `category_lite.prx` (e opcionalmente `category_lite_pt.txt` e `gclite_filter.txt`) para `ms0:/seplugins/` (ou `ef0:/seplugins/` no PSP Go).
 
-**ARK-4 (`PLUGINS.TXT`):**
+**ARK-4 (`PLUGINS.TXT` — não duplicar em `VSH.TXT`):**
 ```text
 vsh, ms0:/seplugins/category_lite.prx, on
 ```
+*(No PSP Go: `vsh, ef0:/seplugins/category_lite.prx, on`.)*
 
 **CFW legado (`VSH.TXT` — manter como 1º plugin da lista):**
 ```text
 ms0:/seplugins/category_lite.prx 1
 ```
 
-- **Ordenação de categorias:** use prefixo `CAT_XXnome` ou `XXnome` (`XX` de `00` a `99`).
-- **Ocultar pastas:** crie `seplugins/gclite_filter.txt` com um nome de pasta por linha (terminando com quebra de linha).
-- **Traduções:** salve `category_lite_<código>.txt` em **UTF-8 sem BOM**. Idiomas suportados: `ja`, `en`, `fr`, `es`, `de`, `it`, `nl`, `pt`, `ru`, `ko`, `ch1`, `ch2` (e `pl`/`bg` no changelog).
+**Desativação / Rollback (sem editar flash):**
+- **ARK-4:** troque `on` por `off` na linha de `PLUGINS.TXT` (ou remova a linha) e dê **Reset VSH**.
+- **CFW legado:** troque `1` por `0` na linha de `VSH.TXT` e dê **Reset VSH**.
+
+- **Ordenação de categorias:** use prefixo `CAT_XXnome` ou `XXnome` (`XX` de `00` a `99`). Categorias sem prefixo `XX` válido preservam o nome inteiro; `Sem categoria` fica sempre por último.
+- **Ocultar pastas:** crie `seplugins/gclite_filter.txt` com um nome exato por linha (LF ou CRLF, LF final opcional). Arquivo ausente, vazio ou com leitura incompleta não oculta entradas.
+- **Traduções:** salve `category_lite_<código>.txt` em **UTF-8 sem BOM** (`21` linhas não vazias, até `255` bytes por linha). Arquivos externos inválidos fazem fallback integral para o catálogo embutido (`en` por padrão ou `pt` com `CONFIG_LANG=pt`).
+- **Configuração inicial (`gclite.bin`):** se ausente ou incompleto, o plugin inicia exibindo `Sem categoria` em ambos os volumes (`uncategorized = BOTH`) para nunca ocultar o ícone do Memory Stick na primeira instalação.
+
+## 🧪 Testes Host e Status de Compatibilidade
+
+```bash
+# Suite C99 pura no host (sem PSPSDK; no Windows use mingw32-make)
+make test-host
+```
+
+| Ambiente | Status | Evidência |
+| --- | --- | --- |
+| **PSP-3000 · 6.61 ARK-4 cIPL (`ms0:`, `M1`)** | **Validado (parcial — ver `tests/psp/resultados.md`)** | Boot via `PLUGINS.TXT`, 4 opções em Configurações do sistema com acentos PT-BR, **32/32 categorias rápidas** em modo Pastas (`HijackGameClass_66x(32)`), `ERR-001` corrigido (`filebuf[64]`) |
+| **PSP não-Go · 6.60 ARK-4 (`M1b`), PRO-C2 (`M2/M3`), LME (`M4/M5`)** | **SEM EVIDÊNCIA** | Sem hardware disponível nesta rodada (assinatura `HijackGameClass_66x` protege contra patch parcial) |
+| **Cartão FAT32 ≥ 128 GB (`M6`) / CSO / ZSO / DLC** | **SEM EVIDÊNCIA** | Sem mídia/fixtures nesta rodada |
+| **PSP Go · 6.61 ARK-4 (`ef0:`, `M7`)** | **SEM EVIDÊNCIA** | Sem hardware PSP Go disponível nesta rodada |
 
 ---
 
-## ⚠️ Limitações Conhecidas (Base v1.6)
+## ⚠️ Limitações e Achados Registrados
 
-- **Folder mode:** máximo de **8 categorias** (incluindo *Uncategorized*).
-- **Tamanho de caminho:** `categoria + nome da pasta` limitado a **30 caracteres** (sem contar `/`; caracteres não-ASCII ocupam mais bytes).
-- **PSP Go:** troca de categoria requer VSH reset.
-- **ME CFW:** não mescla categorias com o mesmo nome entre `/ISO` e `/PSP/GAME`.
+- **Capacidade no modo Pastas (6.61 ARK-4 cIPL):** expandida de **8** para **32 categorias** (incluindo `Sem categoria`) via `HijackGameClass_66x(32)` (`DEC-TEC-001`). Acima de 32 (ou em variantes 6.6x onde a assinatura não bate), o plugin limita com segurança para não corromper a BSS do `game_plugin_module`.
+- **ARK-4 `@ISOGAME@`:** entradas virtuais de ISO enumeradas pelo ARK-4 em `ms0:/PSP/GAME` (`@ISOGAME@00000000..`) mudam de número a cada nova leitura; não devem ser usadas como chave persistente de cache ou filtro.
+- **PSP Go:** troca sem VSH reset e reentrada `ef0:` ↔ `ms0:` permanecem sem prova em hardware real.
 
 ---
 
