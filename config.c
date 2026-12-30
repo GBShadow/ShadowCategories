@@ -40,10 +40,15 @@ int load_config()
         if((fd = sceIoOpen(filebuf, PSP_O_RDONLY, 0777)) < 0) {
             kprintf("couldn't open gclite.bin for reading, using defaults\n");
             sce_paf_private_memset(&config, 0, sizeof(CategoryConfig));
+            config.uncategorized = BOTH;
             read = 0;
         } else {
             read = sceIoRead(fd, &config, sizeof(CategoryConfig));
             sceIoClose(fd);
+            if(read != sizeof(CategoryConfig)) {
+                sce_paf_private_memset(&config, 0, sizeof(CategoryConfig));
+                config.uncategorized = BOTH;
+            }
         }
         sce_paf_private_memcpy(&prev_conf, &config, sizeof(CategoryConfig));
         return read == sizeof(CategoryConfig) ? 1 : 0;
