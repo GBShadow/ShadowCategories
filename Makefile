@@ -1,3 +1,14 @@
+ifeq ($(MAKECMDGOALS),test-host)
+HOST_CC ?= gcc
+HOST_CFLAGS ?= -O2 -Wall -Wextra -Wshadow -Wpointer-arith -Wwrite-strings -std=c99
+HOST_BUILD_DIR := tests/host/build
+CASE ?= all
+
+.PHONY: test-host
+test-host:
+	@python3 tests/host/run_case.py --cc "$(HOST_CC)" --cflags "$(HOST_CFLAGS)" --out "$(HOST_BUILD_DIR)" --case "$(CASE)"
+else
+
 TARGET = category_lite
 STUBS = imports.o scePaf.o func_stubs.o
 CATEGORY_MODES = multims.o context.o vshitem.o mode.o selection.o
@@ -45,3 +56,5 @@ PSP_FW_VERSION=620
 
 PSPSDK=$(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak
+
+endif
