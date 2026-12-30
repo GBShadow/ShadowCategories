@@ -24,6 +24,7 @@
 #include "categories_lite.h"
 #include "psppaf.h"
 #include "gcpatches.h"
+#include "profile_rules.h"
 #include "pspdefs.h"
 #include "config.h"
 #include "logger.h"
@@ -118,12 +119,13 @@ int module_start(SceSize args UNUSED, void *argp UNUSED)
     kwrite(filebuf, "GCLite 1.5 starting\n", 20);
     // Determine fw group
     u32 devkit = sceKernelDevkitVersion();
-    if (devkit == 0x06020010) {
+    ScFwProfile profile = sc_resolve_fw_profile(devkit);
+    if (profile == SC_FW_620) {
         patch_index = FW_620;
         ResolveNIDs(FW_620);
-    } else if (devkit >= 0x06030010 && devkit < 0x06040010) {
+    } else if (profile == SC_FW_630) {
         patch_index = FW_630;
-    } else if (devkit >= 0x06060010 && devkit < 0x06070010) {
+    } else if (profile == SC_FW_660) {
         patch_index = FW_660;
         ResolveNIDs(FW_660);
     } else {

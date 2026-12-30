@@ -13,6 +13,7 @@ CASES = {
     "filter": ["tests/host/test_filter.c", "filter_rules.c"],
     "language": ["tests/host/test_language.c", "language_rules.c", "path_rules.c"],
     "language-assets": ["tests/host/test_language_assets.c", "language_rules.c", "path_rules.c"],
+    "profile": ["tests/host/test_profile.c", "profile_rules.c"],
 }
 
 

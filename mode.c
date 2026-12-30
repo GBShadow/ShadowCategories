@@ -24,6 +24,7 @@
 #include "categories_lite.h"
 #include "vshitem.h"
 #include "utils.h"
+#include "profile_rules.h"
 #include "logger.h"
 #include "config.h"
 
@@ -209,6 +210,11 @@ wchar_t *GetCategoryTitle(int number)
     return NULL;
 }
 
+static uint32_t read_psp_word(void *ctx UNUSED, uint32_t addr)
+{
+    return _lw(addr);
+}
+
 static int HijackGameClass_66x(int items)
 {
     u32 text_addr = text_addr_game;
@@ -219,19 +225,24 @@ static int HijackGameClass_66x(int items)
     u32 end_off = 828u + (u32)(items * 12);
     int size = 816 + 12 + (items * 12);
 
-    /* Validate all expected 6.61 opcodes before modifying any instruction. */
-    if (_lw(text_addr + 0x1AAC4) != 0x24110007u ||
-        _lw(text_addr + 0x1AAFC) != 0x24110007u ||
-        _lw(text_addr + 0x1AB68) != 0x2650039Cu ||
-        _lw(text_addr + 0x1ABD8) != 0x2650039Cu ||
-        _lw(text_addr + 0x1AF4C) != 0x2A420008u ||
-        _lw(text_addr + 0x1AFEC) != 0x2A420008u ||
-        _lw(text_addr + 0x1B174) != 0x24110007u ||
-        (_lw(text_addr + 0x0184C) & 0xFFFF0000u) != 0x3C020000u ||
-        (_lw(text_addr + 0x01850) & 0xFC000000u) != 0x08000000u ||
-        (_lw(text_addr + 0x01854) & 0xFFFF0000u) != 0xAC430000u ||
-        (_lw(text_addr + 0x098D8) & 0xFFFF0000u) != 0x3C020000u ||
-        (_lw(text_addr + 0x098DC) & 0xFFFF0000u) != 0x8C430000u) {
+    static const ScOpcodeCheck checks_661[] = {
+        { 0x1AAC4u, 0xFFFFFFFFu, 0x24110007u },
+        { 0x1AAFCu, 0xFFFFFFFFu, 0x24110007u },
+        { 0x1AB68u, 0xFFFFFFFFu, 0x2650039Cu },
+        { 0x1ABD8u, 0xFFFFFFFFu, 0x2650039Cu },
+        { 0x1AF4Cu, 0xFFFFFFFFu, 0x2A420008u },
+        { 0x1AFECu, 0xFFFFFFFFu, 0x2A420008u },
+        { 0x1B174u, 0xFFFFFFFFu, 0x24110007u },
+        { 0x0184Cu, 0xFFFF0000u, 0x3C020000u },
+        { 0x01850u, 0xFC000000u, 0x08000000u },
+        { 0x01854u, 0xFFFF0000u, 0xAC430000u },
+        { 0x098D8u, 0xFFFF0000u, 0x3C020000u },
+        { 0x098DCu, 0xFFFF0000u, 0x8C430000u },
+    };
+
+    /* Validate all expected 6.61 opcodes and bounds before modifying any instruction. */
+    if (!sc_validate_patch_group(text_addr, text_size_game, checks_661, ITEMSOF(checks_661),
+                                 read_psp_word, NULL)) {
         kprintf("HijackGameClass_66x: signature mismatch, skipping\n");
         return -1;
     }
