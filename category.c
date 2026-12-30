@@ -174,12 +174,12 @@ Category *FindCategory(Category *head[], const char *category, int location)
 int is_game_folder(const char *base, const char *path)
 {
     SceIoStat stat;
-    char buffer[256];
+    char buffer[320];
 
     for(u32 i = 0; i < ITEMSOF(eboot_types); i++) {
         sce_paf_private_memset(&stat, 0 , sizeof(SceIoStat));
-        sce_paf_private_snprintf(buffer, 256, "%s/%s/%s", base, path, eboot_types[i]);
-        if(sceIoGetstat(buffer, &stat) >= 0) {
+        int n = sce_paf_private_snprintf(buffer, sizeof(buffer), "%s/%s/%s", base, path, eboot_types[i]);
+        if(n > 0 && (size_t)n < sizeof(buffer) && sceIoGetstat(buffer, &stat) >= 0) {
             return 1;
         }
     }
@@ -189,11 +189,14 @@ int is_game_folder(const char *base, const char *path)
 int has_directories(const char *base, const char *path)
 {
     SceIoDirent dir;
-    char buffer[256];
+    char buffer[320];
     int ret = 0;
     SceUID fd;
 
-    sce_paf_private_snprintf(buffer, 256, "%s/%s", base, path);
+    int n = sce_paf_private_snprintf(buffer, sizeof(buffer), "%s/%s", base, path);
+    if (n <= 0 || (size_t)n >= sizeof(buffer)) {
+        return -1;
+    }
     kprintf("checking %s\n", buffer);
     fd = sceIoDopen(buffer);
     if(fd >= 0) {

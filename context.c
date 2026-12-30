@@ -82,7 +82,8 @@ int PatchExecuteActionForContext(int *action, int *action_arg)
         if (!(uncategorized && (*action == PSPMS_CONTEXT_SENTINEL+1 || *action == PSPGO_CONTEXT_SENTINEL+1))) {
             // set category
             Category *p = (Category *)sce_paf_private_strtoul(context_items[location][*action_arg].text+4, NULL, 16);
-            sce_paf_private_strncpy(category, &p->name, sizeof(category));
+            sce_paf_private_strncpy(category, &p->name, sizeof(category) - 1);
+            category[sizeof(category) - 1] = '\0';
             kprintf("selected category: %s\n", category);
         } else {
             category[0] = '\0';

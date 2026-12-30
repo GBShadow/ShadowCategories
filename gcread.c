@@ -29,6 +29,7 @@
 #include "config.h"
 #include "filter.h"
 #include "language.h"
+#include "path_rules.h"
 #include "logger.h"
 
 #define GAME_FOLDER "/PSP/GAME"
@@ -37,7 +38,7 @@
 extern Category *folder_list[2];
 
 // global vars
-char category[52];
+char category[256];
 
 // unit vars
 static SceUID game_dfd = -1;
@@ -45,9 +46,10 @@ static SceUID fakefd = -1;
 static SceUID realfd = -1;
 static SceUID openfd = -1;
 static int uncategorized;
-static char user_buffer[256];
-static char mod_base[128];
-static char opened_path[128];
+static char user_buffer[320];
+static char mod_base[320];
+static char opened_path[320];
+static char entry_tmp[256];
 
 #ifdef BENCHMARK
 u64 start_mtime;
@@ -57,12 +59,10 @@ int display_flag;
 inline void trim(char *str)
 {
     int i = sce_paf_private_strlen(str);
-    while(str[i-1] == ' ') {
+    while(i > 0 && str[i - 1] == ' ') {
         --i;
     }
-    if(str[i] == ' ') {
-        str[i] = '\0';
-    }
+    str[i] = '\0';
 }
 
 int is_category_folder(SceIoDirent *dir)
@@ -95,23 +95,29 @@ int is_category_folder(SceIoDirent *dir)
 }
 
 
+static int path_is_game_root(const char *path)
+{
+    return path && sce_paf_private_strlen(path) >= 4 &&
+           sce_paf_private_strcmp(path + 4, GAME_FOLDER) == 0;
+}
+
 SceUID sceIoDopenPatched(const char *path)
 {
     SceUID fd = sceIoDopen(path);
 
     // only make a backup of the opened path if the game folder is opened in uncategorized mode
-    if (!*category && sce_paf_private_strcmp(path + 4, GAME_FOLDER) == 0) {
-        sce_paf_private_strcpy(opened_path, path);
+    if (!*category && path_is_game_root(path)) {
+        sce_paf_private_snprintf(opened_path, sizeof(opened_path), "%s", path);
     } else {
         *opened_path = '\0';
     }
 
-    if(config.mode == MODE_FOLDER && sce_paf_private_strcmp(path + 4, GAME_FOLDER) == 0) {
+    if(config.mode == MODE_FOLDER && path_is_game_root(path)) {
 #ifdef BENCHMARK
         display_flag = 0;
         sceRtcGetCurrentTick(&start_mtime);
 #endif
-        sce_paf_private_strcpy(opened_path, path);
+        sce_paf_private_snprintf(opened_path, sizeof(opened_path), "%s", path);
         ClearCategories(folder_list, global_pos);
         uncategorized = 0;
         game_dfd = fd;
@@ -141,10 +147,23 @@ int sceIoDreadPatchedFolder(SceUID fd, SceIoDirent *dir)
                 res = sceIoDread(openfd, dir);
                 if (res > 0) {
                     if (dir->d_name[0] != '.' && !check_filter(dir->d_name)) {
-                        sce_paf_private_strcpy(dir->d_name + 128, dir->d_name);
-                        sce_paf_private_snprintf(dir->d_name, 128, "%s/%s", user_buffer + 14, dir->d_name + 128);
+                        sce_paf_private_snprintf(entry_tmp, sizeof(entry_tmp), "%s", dir->d_name);
+                        int written = sce_paf_private_snprintf(
+                            dir->d_name, sizeof(dir->d_name), "%s/%s",
+                            user_buffer + 14, entry_tmp);
+                        if (written <= 0 || (size_t)written >= sizeof(dir->d_name) ||
+                            !sc_validate_physical_path(dir->d_name, (size_t)written)) {
+                            kprintf("C) invalid/oversized entry skipped\n");
+                            continue;
+                        }
                         if (dir->d_private) {
-                            sce_paf_private_strcpy((char *)dir->d_private + 13, dir->d_name);
+                            size_t priv_len = (size_t)written;
+                            if (priv_len >= sizeof(dir->d_name) - 13u) {
+                                kprintf("C) entry exceeds d_private slot, skipped\n");
+                                continue;
+                            }
+                            sce_paf_private_strncpy((char *)dir->d_private + 13, dir->d_name, priv_len);
+                            ((char *)dir->d_private + 13)[priv_len] = '\0';
                         }
                         kprintf("B) exit, dir: [%s]\n", dir->d_name);
                         return res;
@@ -166,12 +185,18 @@ int sceIoDreadPatchedFolder(SceUID fd, SceIoDirent *dir)
                     if(is_category_folder(dir) && has_directories(opened_path, dir->d_name)) {
                         u64 mtime;
 
+                        if (!sc_validate_physical_path(dir->d_name, (size_t)sce_paf_private_strlen(dir->d_name))) {
+                            kprintf("ignoring invalid category UTF-8/length\n");
+                            continue;
+                        }
                         kprintf("category match: %s\n", dir->d_name);
                         sceRtcGetTick(&dir->d_stat.sce_st_mtime, &mtime);
                         kprintf("Adding %s\n", dir->d_name);
                         if(AddCategory(folder_list, dir->d_name, mtime, global_pos)) {
-                            sce_paf_private_snprintf(user_buffer, 128, "%s/%s", opened_path, dir->d_name);
-                            openfd = sceIoDopen(user_buffer);
+                            int n = sce_paf_private_snprintf(user_buffer, sizeof(user_buffer), "%s/%s", opened_path, dir->d_name);
+                            if (n > 0 && (size_t)n < sizeof(user_buffer)) {
+                                openfd = sceIoDopen(user_buffer);
+                            }
                         }
                         continue;
                     } else {
@@ -226,12 +251,14 @@ int sceIoDreadPatched(SceUID fd, SceIoDirent *dir)
 
 int gcGetStatIso(SceIoStat *stat)
 {
+    int n;
     if(config.prefix) {
-        sce_paf_private_strcpy(user_buffer, "xxx:/ISO/CAT_");
-        sce_paf_private_strcpy(user_buffer + 13, category);
+        n = sce_paf_private_snprintf(user_buffer, sizeof(user_buffer), "xxx:/ISO/CAT_%s", category);
     } else {
-        sce_paf_private_strcpy(user_buffer, "xxx:/ISO/");
-        sce_paf_private_strcpy(user_buffer + 9, category);
+        n = sce_paf_private_snprintf(user_buffer, sizeof(user_buffer), "xxx:/ISO/%s", category);
+    }
+    if (n <= 0 || (size_t)n >= sizeof(user_buffer)) {
+        return -1;
     }
     SET_DEVICENAME(user_buffer, global_pos);
 
@@ -249,22 +276,22 @@ int sceIoGetstatPatched(char *file, SceIoStat *stat)
 
     kprintf("checking [%s]\n", file);
     ret = sceIoGetstat(file, stat);
-    if(ret < 0 && *category) {
+    if(ret < 0 && *category && file && sce_paf_private_strlen(file) >= 4) {
         // lets verify if it was trying to open a ISO category
-        sce_paf_private_strcpy(user_buffer, GAME_FOLDER);
-        user_buffer[9] = '/';
+        int n;
         if(config.prefix) {
-            sce_paf_private_strcpy(user_buffer + 10, "CAT_");
-            sce_paf_private_strcpy(user_buffer + 14, category);
+            n = sce_paf_private_snprintf(user_buffer, sizeof(user_buffer), "%s/CAT_%s", GAME_FOLDER, category);
         } else {
-            sce_paf_private_strcpy(user_buffer + 10, category);
+            n = sce_paf_private_snprintf(user_buffer, sizeof(user_buffer), "%s/%s", GAME_FOLDER, category);
         }
-        kprintf("comparing to [%s]\n", user_buffer);
-        if(sce_paf_private_strcmp(user_buffer, file + 4) == 0) {
-            kprintf("tried to open a iso category, retry\n");
-            // check if the category exists in /ISO
-            ret = gcGetStatIso(stat);
-            kprintf("gcGetStatIso result: %08X\n", ret);
+        if (n > 0 && (size_t)n < sizeof(user_buffer)) {
+            kprintf("comparing to [%s]\n", user_buffer);
+            if(sce_paf_private_strcmp(user_buffer, file + 4) == 0) {
+                kprintf("tried to open a iso category, retry\n");
+                // check if the category exists in /ISO
+                ret = gcGetStatIso(stat);
+                kprintf("gcGetStatIso result: %08X\n", ret);
+            }
         }
     }
     return ret;
@@ -274,20 +301,19 @@ char *ReturnBasePathPatched(char *base)
 {
     kprintf("orig base: [%s]\n", base);
     // only do the patch if a category is being accessed
-    if(*category && base && sce_paf_private_strcmp(base + 4, GAME_FOLDER) == 0) {
-        sce_paf_private_strcpy(mod_base, base);
-        //append the category dir if is available and the original path is /PSP/GAME
+    if(*category && base && path_is_game_root(base)) {
+        int n;
         if(config.prefix) {
-            sce_paf_private_strcpy(mod_base + 13, "/CAT_");
-            sce_paf_private_strcpy(mod_base + 18, category);
+            n = sce_paf_private_snprintf(mod_base, sizeof(mod_base), "%s/CAT_%s", base, category);
         } else {
-            mod_base[13] = '/';
-            sce_paf_private_strcpy(mod_base + 14, category);
+            n = sce_paf_private_snprintf(mod_base, sizeof(mod_base), "%s/%s", base, category);
         }
-        // force the device name
-        SET_DEVICENAME(mod_base, global_pos);
-        kprintf("modified base: [%s]\n", mod_base);
-        base = mod_base;
+        if (n > 0 && (size_t)n < sizeof(mod_base)) {
+            // force the device name
+            SET_DEVICENAME(mod_base, global_pos);
+            kprintf("modified base: [%s]\n", mod_base);
+            base = mod_base;
+        }
     }
     return base;
 }

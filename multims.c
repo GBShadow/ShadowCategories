@@ -34,7 +34,7 @@ SceVshItem *vsh_items[2] = { NULL, NULL };
 
 extern int game_plug;
 
-extern char category[52];
+extern char category[256];
 
 int PatchExecuteActionForMultiMs(int *action, int *action_arg)
 {
@@ -46,7 +46,8 @@ int PatchExecuteActionForMultiMs(int *action, int *action_arg)
         if(location != INVALID && (*action_arg != PSPMS_UNCAT_SENTINEL && *action_arg != PSPGO_UNCAT_SENTINEL)) {
             *action_arg -= (location == INTERNAL_STORAGE) ? PSPGO_MULTIMS_SENTINEL : PSPMS_MULTIMS_SENTINEL;
             p = (Category *) sce_paf_private_strtoul(vsh_items[location][*action_arg].text + 4, NULL, 16);
-            sce_paf_private_strncpy(category, &p->name, sizeof(category));
+            sce_paf_private_strncpy(category, &p->name, sizeof(category) - 1);
+            category[sizeof(category) - 1] = '\0';
             kprintf("using %s as category\n", category);
         } else {
             if(location != INVALID) {
