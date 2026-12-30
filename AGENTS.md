@@ -8,22 +8,23 @@ Repositório configurado com persistência e governança do agent-memory (stack:
 - **Framework Principal:** PSPSDK (`psp-config --pspsdk-path`, `PSP_FW_VERSION=620`), `psprtc`, `pspreg`, VSH/PAF stubs
 - **Build System:** GNU Make + `bin2c` + Docker `pspdev/pspdev:latest` (`Dockerfile.psp`, `scripts/build-psp.ps1`)
 - **Configuração / Traduções:** `gclite_filter.txt`, `lang/category_lite_*.txt` (UTF-8 sem BOM)
-- **Testes:** [Definir framework de testes]
+- **Testes:** Runner C99 puro no host (`tests/host/run_case.py`, `make test-host` / `mingw32-make test-host`)
 
 ## 🚀 Comandos Operacionais
 
 ```bash
-# Executar aplicação / ambiente de desenvolvimento
-# [TODO: comando de dev]
+# Compilação / Build (Linux/CI ou container pspdev/pspdev)
+make CONFIG_LANG=en
+make CONFIG_LANG=pt
 
-# Compilação / Build
-# [TODO: comando de build]
+# Compilação / Build (Windows via Docker)
+powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1 -Lang pt
 
-# Suite de testes
-# [TODO: comando de teste]
+# Suite de testes host (sem PSPSDK; no Windows use mingw32-make)
+make test-host
 
-# Lint e checagem de tipos
-# [TODO: comando de lint]
+# Verificação de drift de documentação
+python3 scripts/sync_docs.py --check
 ```
 
 ## 🏛️ Padrões Arquiteturais e Diretrizes do Projeto

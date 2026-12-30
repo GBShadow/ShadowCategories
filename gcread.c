@@ -30,6 +30,7 @@
 #include "filter.h"
 #include "language.h"
 #include "path_rules.h"
+#include "profile_rules.h"
 #include "logger.h"
 
 #define GAME_FOLDER "/PSP/GAME"
@@ -348,8 +349,35 @@ int sce_paf_private_snprintf_patched(char *a0, int a1, const char *a2, void *a3,
 }
 
 
-void PatchGamePluginForGCread(u32 text_addr)
+static uint32_t read_gcread_word(void *ctx UNUSED, uint32_t addr)
 {
+    return _lw(addr);
+}
+
+extern u32 text_size_game;
+
+int PatchGamePluginForGCread(u32 text_addr)
+{
+    if (patch_index == FW_660) {
+        static const ScOpcodeCheck gcread_checks_661[] = {
+            { 0x2A8A4u, 0xFFFFFFFFu, 0x03E00008u }, // io_dread_stub: jr $ra
+            { 0x2A894u, 0xFFFFFFFFu, 0x03E00008u }, // io_dopen_stub: jr $ra
+            { 0x2A8ACu, 0xFFFFFFFFu, 0x03E00008u }, // io_dclose_stub: jr $ra
+            { 0x2A88Cu, 0xFFFFFFFFu, 0x03E00008u }, // io_getstat_stub: jr $ra
+            { 0x215B4u, 0xFFFFFFFFu, 0x03E00008u }, // base_path: jr $ra
+            { 0x215B8u, 0xFFFFFFFFu, 0x00601021u }, // base_path_arg: move $v0, $v1
+            { 0x1E6A8u, 0xFC000000u, 0x0C000000u }, // snprintf_call_arg_1[0]: jal
+            { 0x1E69Cu, 0xFFFFFFFFu, 0x24050123u }, // snprintf_call_arg_1[1]: li $a1, 291
+            { 0x21340u, 0xFC000000u, 0x0C000000u }, // snprintf_call_arg_2[0]: jal
+            { 0x21304u, 0xFFFFFFFFu, 0x24050123u }, // snprintf_call_arg_2[1]: li $a1, 291
+        };
+        if (!sc_validate_patch_group(text_addr, text_size_game, gcread_checks_661,
+                                     ITEMSOF(gcread_checks_661), read_gcread_word, NULL)) {
+            kprintf("PatchGamePluginForGCread: 6.6x signature mismatch, skipping\n");
+            return 0;
+        }
+    }
+
     // hook some sceIo funcs
     MAKE_STUB(text_addr + patches.io_dread_stub[patch_index], config.mode == MODE_FOLDER ? sceIoDreadPatchedFolder : sceIoDreadPatched);
     MAKE_STUB(text_addr + patches.io_dopen_stub[patch_index], sceIoDopenPatched);
@@ -371,4 +399,6 @@ void PatchGamePluginForGCread(u32 text_addr)
     // #2
     MAKE_CALL(text_addr+patches.snprintf_call_arg_2[patch_index][0], sce_paf_private_snprintf_patched);
     _sw(0x02002821, text_addr+patches.snprintf_call_arg_2[patch_index][1]); // li $a1, 291 -> move $a1, $s0
+
+    return 1;
 }

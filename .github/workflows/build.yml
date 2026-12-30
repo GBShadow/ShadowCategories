@@ -1,0 +1,87 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-host:
+    name: Host Unit Tests (C99)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run host test suite
+        run: make test-host
+
+  build-psp:
+    name: Build PRX (en / pt)
+    needs: test-host
+    runs-on: ubuntu-latest
+    env:
+      PSPDEV_IMAGE: pspdev/pspdev@sha256:197b0f4e483ad9d1a24cf43a1656d2bd19ab372666421d181c37d2b5fbb0b945
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build en and pt PRX artifacts in pspdev container
+        run: |
+          mkdir -p dist
+          docker run --rm -v "${{ github.workspace }}:/workspace" -w /workspace "$PSPDEV_IMAGE" sh -eu -c '
+            if make CONFIG_LANG=zz >/tmp/zz.log 2>&1; then
+              echo "ERROR: CONFIG_LANG=zz unexpectedly succeeded" >&2
+              exit 1
+            fi
+            cat /tmp/zz.log
+
+            make clean
+            make CONFIG_LANG=en
+            cp category_lite.prx dist/category_lite-en.prx
+
+            make CONFIG_LANG=pt
+            cp category_lite.prx dist/category_lite-pt.prx
+          '
+          cp lang/category_lite_pt.txt dist/category_lite_pt.txt
+          cp README.md dist/README.md
+          cp README.en.md dist/README.en.md
+          (cd dist && sha256sum category_lite-en.prx category_lite-pt.prx category_lite_pt.txt > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Upload PRX build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: category_lite-prx
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build-psp
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download PRX build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: category_lite-prx
+          path: dist/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/category_lite-en.prx
+            dist/category_lite-pt.prx
+            dist/category_lite_pt.txt
+            dist/SHA256SUMS.txt

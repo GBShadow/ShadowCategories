@@ -59,8 +59,7 @@ int OnModuleStart(SceModule2 *mod)
         text_addr_game = mod->text_addr;
         text_size_game = mod->text_size;
 
-        PatchGamePluginForGCread(mod->text_addr);
-        if(config.mode == MODE_FOLDER) {
+        if (PatchGamePluginForGCread(mod->text_addr) && config.mode == MODE_FOLDER) {
             PatchSelection(mod->text_addr);
         }
         ClearCaches();
