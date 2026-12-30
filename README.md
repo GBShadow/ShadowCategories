@@ -1,4 +1,4 @@
-# Game Categories Lite — `gclite` (Fork Privado)
+# ShadowCategories (Fork Privado de Game Categories Lite / `gclite`)
 
 Fork privado de desenvolvimento e modernização do **Game Categories Lite (`category_lite.prx`)**, plugin VSH/XMB para organizar jogos (ISO/CSO/ZSO), homebrews, PS1 Classics e DLCs em categorias/pastas no **PlayStation Portable (PSP)**.
 
@@ -87,7 +87,14 @@ make BENCHMARK=1
 make clean
 ```
 
-> **Ambiente Windows:** recomenda-se compilar via container Docker `pspdev/pspdev` (mesmo padrão usado em outros projetos PSP).
+> **Ambiente Windows (Docker `pspdev/pspdev`):**
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1
+powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1 -Lang pt
+powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1 -DebugBuild
+powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1 -Clean
+```
+> Também disponível via [`Dockerfile.psp`](./Dockerfile.psp).
 
 ---
 
@@ -124,7 +131,7 @@ ms0:/seplugins/category_lite.prx 1
 
 ```bash
 git remote -v
-# origin    https://github.com/GBShadow/gclite.git (privado)
+# origin    https://github.com/GBShadow/ShadowCategories.git (privado)
 # upstream  https://github.com/codestation/gclite.git (público)
 
 git fetch upstream

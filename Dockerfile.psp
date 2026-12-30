@@ -1,0 +1,9 @@
+# Ambiente reproduzivel de build PSP para ShadowCategories
+# Uso:
+#   docker build -f Dockerfile.psp -t shadowcategories-pspdev .
+#   docker run --rm -v "${PWD}:/workspace" -w /workspace shadowcategories-pspdev make
+FROM pspdev/pspdev:latest
+
+WORKDIR /workspace
+
+CMD ["make"]

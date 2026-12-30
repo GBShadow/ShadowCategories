@@ -1,13 +1,13 @@
-# gclite — Guia para Agentes de IA
+# ShadowCategories — Guia para Agentes de IA
 
 Repositório configurado com persistência e governança do agent-memory (stack: `generic`).
 
 ## 🛠️ Stack & Tecnologias
 
-- **Linguagem & Runtime:** [Definir linguagem e versão]
-- **Framework Principal:** [Definir framework]
-- **Gerenciador de Pacotes:** [Definir: pnpm / npm / pip / poetry / dotnet / cargo]
-- **Banco de Dados / Persistência:** [Definir tecnologia de dados]
+- **Linguagem & Runtime:** C (C99, MIPS Allegrex / EABI), Assembly MIPS, PSP User Plugin PRX (`USE_USER_LIBS = 1`, `USE_USER_LIBC = 1`, `BUILD_PRX = 1`)
+- **Framework Principal:** PSPSDK (`psp-config --pspsdk-path`, `PSP_FW_VERSION=620`), `psprtc`, `pspreg`, VSH/PAF stubs
+- **Build System:** GNU Make + `bin2c` + Docker `pspdev/pspdev:latest` (`Dockerfile.psp`, `scripts/build-psp.ps1`)
+- **Configuração / Traduções:** `gclite_filter.txt`, `lang/category_lite_*.txt` (UTF-8 sem BOM)
 - **Testes:** [Definir framework de testes]
 
 ## 🚀 Comandos Operacionais
