@@ -43,6 +43,8 @@ int by_category_mode;
 extern u32 text_addr_game, text_size_game;
 //static void *GetSelectionArg;
 static int active_folder_limit = 8;
+static int folder_overflow_fallback = 0;
+static u32 saved_folder_mode = 0;
 static void *class_buffer = NULL;
 static u32 tramp_write4[6] __attribute__((aligned(8)));
 static u32 tramp_read12[6] __attribute__((aligned(8)));
@@ -191,6 +193,32 @@ wchar_t* GetGameSubtitle(void *arg0 UNUSED, SfoInfo *sfo)
     return (wchar_t*)user_buffer;
 }
 
+int ToggleCategoryMode(int mode);
+
+void CheckFolderOverflowFallback(int location)
+{
+    int total = CountCategories(folder_list, location);
+    u32 mode_addr = text_addr_game + patches.current_mode[patch_index] + 56u;
+
+    if (total > active_folder_limit) {
+        if (by_category_mode) {
+            saved_folder_mode = _lw(mode_addr);
+            folder_overflow_fallback = 1;
+            ToggleCategoryMode(0);
+            _sw(0u, mode_addr); /* MODE_ALL: native flat list fallback (SC-02) */
+            kprintf("SC-02 fallback active: total=%i > limit=%i (saved_mode=%u)\n",
+                    total, active_folder_limit, saved_folder_mode);
+        }
+    } else if (folder_overflow_fallback) {
+        folder_overflow_fallback = 0;
+        if (!by_category_mode) {
+            ToggleCategoryMode(1);
+            _sw(saved_folder_mode ? saved_folder_mode : (u32)patches.MODE_BY_EXPIRE_DATE[patch_index], mode_addr);
+            kprintf("SC-02 fallback cleared: total=%i <= limit=%i\n", total, active_folder_limit);
+        }
+    }
+}
+
 wchar_t *GetCategoryTitle(int number)
 {
     char *name;
@@ -205,6 +233,10 @@ wchar_t *GetCategoryTitle(int number)
 
     kprintf("called, number: %i\n", number);
     ensure_category_cache(global_pos);
+
+    if (cached_raw_count > active_folder_limit) {
+        return NULL;
+    }
 
     int idx = number - patches.index[patch_index];
     if (idx >= 0 && idx < cached_count) {

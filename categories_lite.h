@@ -196,6 +196,9 @@ void PatchExecuteActionForSysconf(int action, int action_arg);
 // Functions in: context.c
 void PatchVshmainForContext(u32 text_addr);
 
+// Functions in: mode.c
+void CheckFolderOverflowFallback(int location);
+
 // Functions in: gcread.c
 int PatchGamePluginForGCread(u32 text_addr);
 

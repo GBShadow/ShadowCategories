@@ -1,0 +1,2 @@
+# Keep language catalogs LF-normalized so embedded bin2c headers are identical across Windows and Linux CI
+lang/*.txt text eol=lf

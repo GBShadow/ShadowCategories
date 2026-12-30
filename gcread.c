@@ -51,6 +51,7 @@ static char user_buffer[320];
 static char mod_base[320];
 static char opened_path[320];
 static char entry_tmp[256];
+static char full_path[320];
 
 #ifdef BENCHMARK
 u64 start_mtime;
@@ -152,9 +153,13 @@ int sceIoDreadPatchedFolder(SceUID fd, SceIoDirent *dir)
                         int written = sce_paf_private_snprintf(
                             dir->d_name, sizeof(dir->d_name), "%s/%s",
                             user_buffer + 14, entry_tmp);
+                        int full_len = sce_paf_private_snprintf(
+                            full_path, sizeof(full_path), "%s/%s/EBOOT.PBP",
+                            user_buffer, entry_tmp);
                         if (written <= 0 || (size_t)written >= sizeof(dir->d_name) ||
-                            !sc_validate_physical_path(dir->d_name, (size_t)written)) {
-                            kprintf("C) invalid/oversized entry skipped\n");
+                            full_len <= 0 || (size_t)full_len >= sizeof(full_path) ||
+                            !sc_validate_physical_path(full_path, (size_t)full_len)) {
+                            kprintf("C) invalid/oversized full path (%d bytes), skipped\n", full_len);
                             continue;
                         }
                         if (dir->d_private) {
@@ -186,7 +191,10 @@ int sceIoDreadPatchedFolder(SceUID fd, SceIoDirent *dir)
                     if(is_category_folder(dir) && has_directories(opened_path, dir->d_name)) {
                         u64 mtime;
 
-                        if (!sc_validate_physical_path(dir->d_name, (size_t)sce_paf_private_strlen(dir->d_name))) {
+                        int cat_full_len = sce_paf_private_snprintf(
+                            full_path, sizeof(full_path), "%s/%s", opened_path, dir->d_name);
+                        if (cat_full_len <= 0 || (size_t)cat_full_len >= sizeof(full_path) ||
+                            !sc_validate_physical_path(full_path, (size_t)cat_full_len)) {
                             kprintf("ignoring invalid category UTF-8/length\n");
                             continue;
                         }
@@ -331,6 +339,7 @@ int sceIoDclosePatched(SceUID fd)
         if(uncategorized) {
             AddCategory(folder_list, lang_container.msg_uncategorized, 1, global_pos);
         }
+        CheckFolderOverflowFallback(global_pos);
         game_dfd = -1;
     }
     // close the kernel descriptor along the fake one
