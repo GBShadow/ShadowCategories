@@ -25,6 +25,7 @@ Modernizar e expandir o `category_lite.prx` para o ecossistema atual de PSP:
 - **Repositório original (upstream):** [codestation/gclite](https://github.com/codestation/gclite)
 - **Fork relacionado (commits já incorporados no upstream):** [ticky/game-categories-lite](https://github.com/ticky/game-categories-lite)
 - **Documentação original preservada:** [`readme.txt`](./readme.txt)
+- **Roadmap e sugestões futuras:** [`docs/ROADMAP.md`](./docs/ROADMAP.md)
 - **Licença:** GNU General Public License v3.0 ([`COPYING.txt`](./COPYING.txt))
 
 ### Ecossistema e Toolchain

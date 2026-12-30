@@ -1,0 +1,117 @@
+name: Bug Report / Relatar Bug
+description: Report a bug, crash, freeze, translation glitch, or CFW incompatibility / Relate um bug, crash, travamento ou incompatibilidade
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por ajudar a testar o **ShadowCategories (`category_lite.prx`)**!
+        Preencha o máximo de detalhes abaixo. / *Thank you for helping test ShadowCategories!*
+
+  - type: dropdown
+    id: psp_model
+    attributes:
+      label: Modelo do PSP / PSP model
+      options:
+        - PSP-1000 (Fat)
+        - PSP-2000 (Slim)
+        - PSP-3000 (Brite)
+        - PSP-E1000 (Street)
+        - PSP Go (N1000)
+        - Outro / Other
+    validations:
+      required: true
+
+  - type: input
+    id: firmware_cfw
+    attributes:
+      label: Firmware e CFW / Firmware & CFW version
+      placeholder: "Ex.: 6.61 ARK-4 cIPL, 6.60 PRO-C2, 6.61 LME"
+    validations:
+      required: true
+
+  - type: input
+    id: iso_driver
+    attributes:
+      label: Driver ISO ativo / Active ISO driver
+      placeholder: "Ex.: Inferno, NP9660, M33 (ou N/A)"
+    validations:
+      required: false
+
+  - type: input
+    id: storage
+    attributes:
+      label: Cartão / mídia / Storage media
+      placeholder: "Ex.: FAT32 32 GB (ms0:), armazenamento interno (ef0:)"
+    validations:
+      required: true
+
+  - type: input
+    id: plugin_version
+    attributes:
+      label: Versão / hash do PRX / PRX release or SHA-256
+      placeholder: "Ex.: v1.7.0-sc1 (pt) ou SHA-256 do SHA256SUMS.txt"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Modo ativo / Active category mode
+      options:
+        - Pastas / Folders
+        - Menu contextual / Contextual menu
+        - Múltiplos MS / Multi MS
+    validations:
+      required: true
+
+  - type: dropdown
+    id: prefix
+    attributes:
+      label: Prefixo e idioma / Prefix & language
+      options:
+        - Sem prefixo · PT-BR (embutido ou externo)
+        - Sem prefixo · EN (embutido)
+        - CAT_ · PT-BR
+        - CAT_ · EN
+        - Outro / Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: plugins_config
+    attributes:
+      label: Linha exata de PLUGINS.TXT / VSH.TXT (e outros plugins ativos)
+      placeholder: "vsh, ms0:/seplugins/category_lite.prx, on"
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir / Steps to reproduce
+      description: Inclua quantidade de categorias, nomes longos/acentos e se usou gclite_filter.txt.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Comportamento esperado vs. ocorrido / Expected vs. actual behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: debug_log
+    attributes:
+      label: Log de debug (opcional) / Debug log (optional)
+      description: Se possível, compile com DEBUG=1 (`scripts/build-psp.ps1 -DebugBuild`) e cole o conteúdo de `ms0:/category_lite.log` (ou `ef0:/category_lite.log`).
+      render: text
+    validations:
+      required: false

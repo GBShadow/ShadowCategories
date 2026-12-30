@@ -130,5 +130,6 @@ ms0:/seplugins/category_lite.prx 1
 - **Original upstream:** [codestation/gclite](https://github.com/codestation/gclite)
 - **Related fork:** [ticky/game-categories-lite](https://github.com/ticky/game-categories-lite)
 - **Original documentation:** [`readme.txt`](./readme.txt)
+- **Roadmap & future ideas:** [`docs/ROADMAP.md`](./docs/ROADMAP.md)
 - **License:** GNU General Public License v3.0 ([`COPYING.txt`](./COPYING.txt))
 - **Credits:** Codestation (`gclite`), Bubbletune (*GCR v12 / GCL v1.3*), `ticky`, `azumukupoe`, `Nekmo`, `raing3`, `RUSTII`, `popsdeco`, `KOlle`, `The Z`, `Xian Nox`, `phoe-nix`, `Raiyou`, `Frostegater`, `stevealexanderames`.
