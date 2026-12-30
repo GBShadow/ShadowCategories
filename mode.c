@@ -47,6 +47,38 @@ extern char user_buffer[256];
 
 Category *folder_list[2] = { NULL, NULL };
 
+#define MAX_CACHED_CATS 64
+static Category *cached_cats[MAX_CACHED_CATS];
+static int cached_lens[MAX_CACHED_CATS];
+static int cached_count = 0;
+static Category *cached_head = NULL;
+static u32 cached_sort = 0xFFFFFFFFu;
+static int cached_raw_count = -1;
+static int cached_location = -1;
+
+static void ensure_category_cache(int location)
+{
+    Category *head = folder_list[location];
+    int raw = CountCategories(folder_list, location);
+    if (location == cached_location && head == cached_head &&
+        raw == cached_raw_count && config.catsort == cached_sort) {
+        return;
+    }
+    cached_location = location;
+    cached_head = head;
+    cached_raw_count = raw;
+    cached_sort = config.catsort;
+    cached_count = 0;
+
+    Category *p = GetNextCategory(folder_list, NULL, location);
+    while (p && cached_count < MAX_CACHED_CATS) {
+        cached_cats[cached_count] = p;
+        cached_lens[cached_count] = sce_paf_private_strlen(&p->name);
+        cached_count++;
+        p = GetNextCategory(folder_list, p, location);
+    }
+}
+
 #ifdef BENCHMARK
 extern u64 start_mtime;
 u64 now_mtime;
@@ -59,28 +91,24 @@ static int (*scePafAddGameItems)(void *unk, int count, void *unk2);
 /* Functions */
 int CategorizeGamePatched(void *unk, int folder, int unk2)
 {
-    int i;
+    int base = patches.index[patch_index];
     u32 *array = (u32 *) *(u32 *) ((*(u32 *) (text_addr_game + patches.struct_addr[patch_index])) + ((u32) folder << 2));
     char *title = (char *) array[68 / 4];
     kprintf("called\n");
-    Category *p = GetNextCategory(folder_list, NULL, global_pos);
+    ensure_category_cache(global_pos);
 
-    for (i = patches.index[patch_index]; p; i++) {
+    for (int idx = 0; idx < cached_count; idx++) {
+        Category *p = cached_cats[idx];
         char *name = &p->name;
-        kprintf("name: %s\n", name);
-        int len = sce_paf_private_strlen(name);
+        int len = cached_lens[idx];
 
-        if (sce_paf_private_strncmp(name, title, len) == 0) {
-            if (title[len] == '/') {
-                return CategorizeGame(unk, i, unk2);
-            }
+        if (sce_paf_private_strncmp(name, title, len) == 0 && title[len] == '/') {
+            return CategorizeGame(unk, base + idx, unk2);
         }
-
-        p = GetNextCategory(folder_list, p, 0);
     }
 
     /* uncategorized */
-    return CategorizeGame(unk, i - 1, unk2);
+    return CategorizeGame(unk, base + (cached_count > 0 ? cached_count - 1 : 0), unk2);
 }
 
 int scePafAddGameItemsPatched(void *unk, int count, void *unk2)
@@ -160,24 +188,22 @@ wchar_t *GetCategoryTitle(int number)
 #endif
 
     kprintf("called, number: %i\n", number);
-    Category *p = GetNextCategory(folder_list, NULL, global_pos);
+    ensure_category_cache(global_pos);
 
-    for (int i = patches.index[patch_index]; p; i++) {
-        if (i == number) {
-            name = &p->name;
-            kprintf("Found category: %s\n", name);
-            if(sce_paf_private_strncmp(&p->name, "CAT_", 4) == 0) {
-                name += 4;
-            }
-            if(config.catsort && p->mtime != 1) {
-                gc_utf8_to_unicode((wchar_t *) user_buffer, name+2);
-            } else {
-                gc_utf8_to_unicode((wchar_t *) user_buffer, name);
-            }
-            return (wchar_t *) user_buffer;
+    int idx = number - patches.index[patch_index];
+    if (idx >= 0 && idx < cached_count) {
+        Category *p = cached_cats[idx];
+        name = &p->name;
+        kprintf("Found category: %s\n", name);
+        if(sce_paf_private_strncmp(&p->name, "CAT_", 4) == 0) {
+            name += 4;
         }
-
-        p = GetNextCategory(folder_list, p, global_pos);
+        if(config.catsort && p->mtime != 1) {
+            gc_utf8_to_unicode((wchar_t *) user_buffer, name+2);
+        } else {
+            gc_utf8_to_unicode((wchar_t *) user_buffer, name);
+        }
+        return (wchar_t *) user_buffer;
     }
     kprintf("Cannot find title\n");
     return NULL;

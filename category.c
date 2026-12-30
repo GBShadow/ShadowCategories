@@ -49,13 +49,27 @@ Category *GetNextCategory(Category *head[], Category *prev, int location)
         }
 
     } else {
-        u64 time = 0;
-        u64 last = prev ? prev->mtime : (u64)-1;
-
         while (p) {
-            if (p->mtime < last) {
-                if (p->mtime > time) {
-                    time = p->mtime;
+            int after_prev = 1;
+            if (prev) {
+                if (p->mtime > prev->mtime) {
+                    after_prev = 0;
+                } else if (p->mtime == prev->mtime &&
+                           sce_paf_private_strcmp(&p->name, &prev->name) <= 0) {
+                    after_prev = 0;
+                }
+            }
+            if (after_prev) {
+                int is_better = 0;
+                if (!newest) {
+                    is_better = 1;
+                } else if (p->mtime > newest->mtime) {
+                    is_better = 1;
+                } else if (p->mtime == newest->mtime &&
+                           sce_paf_private_strcmp(&p->name, &newest->name) < 0) {
+                    is_better = 1;
+                }
+                if (is_better) {
                     newest = p;
                 }
             }
@@ -96,23 +110,18 @@ int CountCategories(Category *head[], int location)
 
 int AddCategory(Category *head[], const char *category, u64 mtime, int location)
 {
-    Category *p, *category_entry;
+    Category *p, *tail = NULL, *category_entry;
 
-    while (1) {
-        p = NULL;
-        while ((p = GetNextCategory(head, p, location))) {
-            if (sce_paf_private_strcmp(category, &p->name) == 0) {
-                return 0;
+    for (p = head[location]; p; p = p->next) {
+        if (sce_paf_private_strcmp(category, &p->name) == 0) {
+            if (mtime > p->mtime) {
+                p->mtime = mtime;
             }
-            if (p->mtime == mtime) {
-                mtime++;
-                break;
-            }
+            return 0;
         }
-        if (!p) {
-            break;
-        }
+        tail = p;
     }
+
     kprintf("Adding [%s]\n", category);
     category_entry = (Category *) sce_paf_private_malloc(sizeof(Category) + sce_paf_private_strlen(category) + 1);
     if (category_entry) {
@@ -121,14 +130,10 @@ int AddCategory(Category *head[], const char *category, u64 mtime, int location)
         category_entry->location = location;
         sce_paf_private_strcpy(&category_entry->name, category);
 
-        if (!head[location]) {
+        if (!tail) {
             head[location] = category_entry;
         } else {
-            p = (Category *) head[location];
-            while (p->next) {
-                p = p->next;
-            }
-            p->next = category_entry;
+            tail->next = category_entry;
         }
         return 1;
     }
