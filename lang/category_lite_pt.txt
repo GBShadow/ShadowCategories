@@ -1,0 +1,21 @@
+Modo de categoria
+Seleciona o modo de exibição para Jogos/Homebrew.
+Múltiplos MS
+Menu contextual
+Pastas
+Prefixo de categoria
+Usa o prefixo "CAT_" para reconhecer as categorias.
+Nenhum
+Usar prefixo CAT
+Mostrar sem categoria
+Permite ocultar o conteúdo sem categoria.
+Não
+Apenas Memory Stick™
+Apenas Armazenamento Interno
+Ambos
+Ordenar categorias
+Permite ordenar categorias usando CAT_XX ou XXhomebrew.
+Não
+Sim
+Sem categoria
+Por categoria
