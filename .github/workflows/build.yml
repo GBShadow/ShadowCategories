@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Run host test suite
         run: make test-host
@@ -30,7 +30,7 @@ jobs:
       PSPDEV_IMAGE: pspdev/pspdev@sha256:197b0f4e483ad9d1a24cf43a1656d2bd19ab372666421d181c37d2b5fbb0b945
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Build en and pt PRX artifacts in pspdev container
         run: |
@@ -56,7 +56,7 @@ jobs:
           cat dist/SHA256SUMS.txt
 
       - name: Upload PRX build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: category_lite-prx
           path: dist/
@@ -71,13 +71,13 @@ jobs:
       contents: write
     steps:
       - name: Download PRX build artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: category_lite-prx
           path: dist/
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
           files: |
