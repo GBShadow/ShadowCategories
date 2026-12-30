@@ -223,18 +223,23 @@ wchar_t* scePafGetTextPatched(void *arg, char *name)
             return (wchar_t *) user_buffer;
             // sysconf subtitle 1
         } else if (sce_paf_private_strcmp(name, GC_SYSCONF_MODE_SUB) == 0) {
+            /* Update context_mode on subtitle lookup so pre-open GetPageNodeByID calls use the right option count on 6.61. */
+            context_mode = 1;
             gc_utf8_to_unicode((wchar_t *)user_buffer, lang_container.msg_mode_sub);
             return (wchar_t *) user_buffer;
             // sysconf subtitle 2
         } else if (sce_paf_private_strcmp(name, GC_SYSCONF_PREFIX_SUB) == 0) {
+            context_mode = 2;
             gc_utf8_to_unicode((wchar_t *)user_buffer, lang_container.msg_prefix_sub);
             return (wchar_t *) user_buffer;
             // sysconf subtitle 3
         } else if (sce_paf_private_strcmp(name, GC_SYSCONF_SHOW_SUB) == 0) {
+            context_mode = 3;
             gc_utf8_to_unicode((wchar_t *)user_buffer, lang_container.msg_show_sub);
             return (wchar_t *) user_buffer;
             // sysconf subtitle 4
         } else if (sce_paf_private_strcmp(name, GC_SYSCONF_SORT_SUB) == 0) {
+            context_mode = 4;
             gc_utf8_to_unicode((wchar_t *)user_buffer, lang_container.msg_sort_sub);
             return (wchar_t *) user_buffer;
             // Memory Stick

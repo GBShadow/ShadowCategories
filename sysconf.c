@@ -35,6 +35,10 @@
 
 char user_buffer[256];
 static u32 backup[4] = { 0, 0, 0, 0 };
+static SceRcoEntry *backup_mlist = NULL;
+static SceRcoEntry *hijacked_items = NULL;
+static u32 hijacked_stride = 0;
+static int hijacked_cap = 0;
 int context_mode = 0;
 static SceSysconfItem *sysconf_item[] = { NULL, NULL, NULL, NULL };
 
@@ -58,6 +62,14 @@ void AddSysconfItemPatched(u32 *option, SceSysconfItem **item)
 {
     AddSysconfItem(option, item);
     if(sysconf_plug) {
+        backup[0] = 0;
+        backup[1] = 0;
+        backup[2] = 0;
+        backup[3] = 0;
+        backup_mlist = NULL;
+        hijacked_items = NULL;
+        hijacked_stride = 0;
+        hijacked_cap = 0;
         for(u32 i = 0; i < ITEMSOF(sysconf_item); i++) {
             if(sysconf_plug || !sysconf_item[i]) {
                 sysconf_item[i] = (SceSysconfItem *)sce_paf_private_malloc(sizeof(SceSysconfItem));
@@ -83,41 +95,66 @@ void HijackContext(SceRcoEntry *src, char **options, int n)
     SceRcoEntry *plane = (SceRcoEntry *)((u32)src + src->first_child);
     SceRcoEntry *mlist = (SceRcoEntry *)((u32)plane + plane->first_child);
     u32 *mlist_param = (u32 *)((u32)mlist + mlist->param);
-    kprintf("Called, n: %i, context_mode: %i\n", n, context_mode);
-    /* Backup */
-    if(backup[0] == 0 && backup[1] == 0 && backup[2] == 0 && backup[3] == 0) {
+    kprintf("Called, n:%i cm:%i fc:%08X cc:%i p16:%08X p18:%08X\n",
+            n, context_mode, mlist->first_child, mlist->child_count, mlist_param[16], mlist_param[18]);
+    /* Backup original template whenever mlist changes or has not been captured yet. */
+    if(backup_mlist != mlist || (backup[0] == 0 && backup[1] == 0 && backup[2] == 0 && backup[3] == 0)) {
         kprintf("Making context backup\n");
+        backup_mlist = mlist;
         backup[0] = mlist->first_child;
         backup[1] = mlist->child_count;
         backup[2] = mlist_param[16];
         backup[3] = mlist_param[18];
+        hijacked_items = NULL;
+        hijacked_stride = 0;
+        hijacked_cap = 0;
+        kprintf("backup: %08X %u %08X %08X\n", backup[0], backup[1], backup[2], backup[3]);
     }
 
-    if(context_mode) {
-        SceRcoEntry *base = (SceRcoEntry *)((u32)mlist + mlist->first_child);
+    if(context_mode && options && n > 0) {
+        /* Always clone from the original backed-up template, never from a prior hijacked buffer. */
+        SceRcoEntry *base = (SceRcoEntry *)((u32)mlist + backup[0]);
+        u32 stride = base->next_entry;
+        if(stride < sizeof(SceRcoEntry) || base->param + (2u * sizeof(u32)) > stride) {
+            kprintf("Invalid base stride:%08X param:%08X\n", stride, base->param);
+            return;
+        }
 
-        SceRcoEntry *item = (SceRcoEntry *)sce_paf_private_malloc(base->next_entry * n);
+        if(!hijacked_items || hijacked_stride != stride || hijacked_cap < n) {
+            int cap = (n < 4) ? 4 : n;
+            SceRcoEntry *buf = (SceRcoEntry *)sce_paf_private_malloc(stride * (u32)cap);
+            if(!buf) {
+                kprintf("malloc failed for stride:%08X cap:%i\n", stride, cap);
+                return;
+            }
+            hijacked_items = buf;
+            hijacked_stride = stride;
+            hijacked_cap = cap;
+        }
+
+        SceRcoEntry *item = hijacked_items;
         u32 *item_param = (u32 *)((u32)item + base->param);
 
         mlist->first_child = (u32)item - (u32)mlist;
         mlist->child_count = n;
         mlist_param[16] = 13;
         mlist_param[18] = 6;
+        kprintf("base:%08X stride:%08X item:%08X new_cc:%i\n", (u32)base, stride, (u32)item, mlist->child_count);
 
         for(int i = 0; i < n; i++) {
-            sce_paf_private_memcpy(item, base, base->next_entry);
+            sce_paf_private_memcpy(item, base, stride);
 
             item_param[0] = 0xDEAD;
             item_param[1] = (u32)options[i];
 
             if(i != 0) {
-                item->prev_entry = item->next_entry;
+                item->prev_entry = stride;
             }
             if(i == n - 1) {
                 item->next_entry = 0;
             }
 
-            item = (SceRcoEntry *)((u32)item + base->next_entry);
+            item = (SceRcoEntry *)((u32)item + stride);
             item_param = (u32 *)((u32)item + base->param);
         }
     } else {
