@@ -26,7 +26,9 @@
 #include <pspiofilemgr.h>
 #include <psprtc.h>
 #include <pspreg.h>
+#include <string.h>
 #include "categories_lite.h"
+#include "path_rules.h"
 #include "logger.h"
 
 #define MASKBITS 0x3F
@@ -110,30 +112,37 @@ void fix_text_padding(wchar_t *fake, wchar_t *real, wchar_t first, wchar_t last)
 
 int gc_utf8_to_unicode(wchar_t *dest, const char *src)
 {
-    int i, x;
-    unsigned char *usrc = (unsigned char *) src;
+    size_t pos = 0;
+    size_t len;
+    int x = 0;
 
-    for (i = 0, x = 0; usrc[i];) {
-        wchar_t ch;
+    if (!dest) {
+        return 0;
+    }
+    if (!src) {
+        dest[0] = '\0';
+        return 1;
+    }
 
-        if (ISSET(usrc[i], MASK3BYTES)) {
-            ch = ((usrc[i] & 0x0F) << 12) | ((usrc[i + 1] & MASKBITS) << 6) | (usrc[i + 2] & MASKBITS);
-            i += 3;
-        }
-
-        else if (ISSET(usrc[i], MASK2BYTES)) {
-            ch = ((usrc[i] & 0x1F) << 6) | (usrc[i + 1] & MASKBITS);
-            i += 2;
+    len = strlen(src);
+    while (pos < len) {
+        uint32_t cp = 0;
+        size_t step = sc_utf8_decode_one(src + pos, len - pos, &cp);
+        if (step == 0) {
+            /* Invalid byte sequence: emit replacement char and advance by 1 byte. */
+            dest[x++] = (wchar_t)0xFFFD;
+            pos += 1;
+        } else if (cp <= 0xFFFFu) {
+            dest[x++] = (wchar_t)cp;
+            pos += step;
         } else {
-            ch = usrc[i];
-            i += 1;
+            /* Outside BMP for 16-bit wchar_t (-fshort-wchar): emit replacement char. */
+            dest[x++] = (wchar_t)0xFFFD;
+            pos += step;
         }
-
-        dest[x++] = ch;
     }
 
     dest[x++] = '\0';
-
     return x;
 }
 

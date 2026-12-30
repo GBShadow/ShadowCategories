@@ -521,6 +521,28 @@ int ToggleCategoryMode(int mode)
 
     kprintf("text_addr: %08X\n", text_addr_game);
     if (by_category_mode == 0 && mode == 1) {
+        if (patch_index == FW_660) {
+            static const ScOpcodeCheck toggle_checks_661[] = {
+                { 0x014C8u, 0xFFFFFFFFu, 0x10600027u },
+                { 0x01568u, 0xFC000000u, 0x0C000000u },
+                { 0x014CCu, 0xFFFFFFFFu, 0x2405FFFFu },
+                { 0x0EB10u, 0xFC000000u, 0x0C000000u },
+                { 0x0FF68u, 0xFFFFFFFFu, 0x12620019u },
+                { 0x12A6Cu, 0xFFFFFFFFu, 0x1082001Bu },
+                { 0x12AE0u, 0xFFFFFFFFu, 0x8C440004u },
+                { 0x12AE8u, 0xFC000000u, 0x0C000000u },
+                { 0x0FFD8u, 0xFC000000u, 0x0C000000u },
+                { 0x12B00u, 0xFFFFFFFFu, 0x24050001u },
+                { 0x0FFF0u, 0xFFFFFFFFu, 0x24050001u },
+                { 0x0A230u, 0xFFFFFFFFu, 0x104000D8u },
+                { 0x0A5A4u, 0xFC000000u, 0x0C000000u },
+            };
+            if (!sc_validate_patch_group(text_addr_game, text_size_game, toggle_checks_661,
+                                         ITEMSOF(toggle_checks_661), read_psp_word, NULL)) {
+                kprintf("ToggleCategoryMode: 6.6x signature mismatch, skipping\n");
+                return -1;
+            }
+        }
         by_category_mode = 1;
         for (int i = 0; i < total; i++) {
             u32 addr = text_addr_game + ToggleCategoryPatches[i].addr;

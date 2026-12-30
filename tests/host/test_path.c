@@ -6,9 +6,9 @@ int main(void)
 {
     TestState st = {0, 0};
 
-    /* 1. ASCII 30 and 31 characters (categoria/pasta without counting '/') */
-    const char *ascii30 = "My homebrews/AwesomeBigHomebre"; /* 12 + 1 + 17 = 30 */
-    const char *ascii31 = "My homebrews/AwesomeBigHomebrwx"; /* 12 + 1 + 18 = 31 */
+    /* 1. ASCII 30 and 31 characters (categoria + pasta, NOT counting '/') */
+    const char *ascii30 = "My homebrews/AwesomeBigHomebrew"; /* 12 + 18 = 30 (without '/') */
+    const char *ascii31 = "My homebrews/AwesomeBigHomebrews"; /* 12 + 19 = 31 (without '/') */
     TEST_ASSERT_EQ_INT(&st, sc_validate_physical_path(ascii30, strlen(ascii30)), 1,
                        "ASCII 30 path must be valid");
     TEST_ASSERT_EQ_INT(&st, sc_validate_physical_path(ascii31, strlen(ascii31)), 1,
