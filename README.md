@@ -133,7 +133,7 @@ make test-host
 
 | Ambiente | Status | Evidência |
 | --- | --- | --- |
-| **PSP-3000 · 6.61 ARK-4 cIPL (`ms0:`, `M1`)** | **Validado (parcial — ver `tests/psp/resultados.md`)** | Boot via `PLUGINS.TXT`, 4 opções em Configurações do sistema com acentos PT-BR, **32/32 categorias rápidas** em modo Pastas (`HijackGameClass_66x(32)`), `ERR-001` corrigido (`filebuf[64]`) |
+| **PSP-3000 · 6.61 ARK-4 cIPL (`ms0:`, `M1`)** | **Validado (núcleo + smoke — ver `tests/psp/resultados.md`)** | Boot via `PLUGINS.TXT`, 4 opções PT-BR com acentos, **32/32 categorias rápidas** (`HijackGameClass_66x(32)`), `ERR-001` corrigido (`filebuf[64]`), categoria vazia ocultada, filtro sem `\n` final, caminho `categoria/pasta` 47 chars, prefixo `XX` + `SemPrefixo` inteiro, `Sem categoria` por último em ambos os modos de ordenação e 3 modos (*Pastas*, *Menu contextual*, *Múltiplos MS*) OK |
 | **PSP não-Go · 6.60 ARK-4 (`M1b`), PRO-C2 (`M2/M3`), LME (`M4/M5`)** | **SEM EVIDÊNCIA** | Sem hardware disponível nesta rodada (assinatura `HijackGameClass_66x` protege contra patch parcial) |
 | **Cartão FAT32 ≥ 128 GB (`M6`) / CSO / ZSO / DLC** | **SEM EVIDÊNCIA** | Sem mídia/fixtures nesta rodada |
 | **PSP Go · 6.61 ARK-4 (`ef0:`, `M7`)** | **SEM EVIDÊNCIA** | Sem hardware PSP Go disponível nesta rodada |
@@ -145,9 +145,9 @@ make test-host
 - **Dispositivo validado:** **PSP-3000** (não-Go, `ms0:`)
 - **Firmware / CFW:** **6.61 com ARK-4 cIPL** (`PLUGINS.TXT`: `vsh, ms0:/seplugins/category_lite.prx, on`)
 - **Mídia testada:** Memory Stick / adaptador **FAT32 de 7,46 GB**
-- **Artefato validado:** `category_lite.prx` (`CONFIG_LANG=pt`, `48.850` bytes, `sha256=bedd4bd5bc3bb331fba792dcef21c135172c69fa1a000d269c870bc5920fd6a2`, compilado com `psp-gcc 15.2.0` / `0` warnings)
+- **Artefato validado:** `category_lite.prx` (`CONFIG_LANG=pt`, commit `964654d`, `49.322` bytes, `sha256=433261a38bd78697f93023d8fac97629f17947ea30edbba2e2998bce7d0f6ea`, compilado com `psp-gcc 15.2.0` / `0` warnings)
 
-> **Não testado em hardware nesta rodada:** PSP-1000/2000/E1000, **PSP Go (`ef0:`)**, firmware **6.60**, **PRO-C2**, **LME**, cartões **≥ 128 GB**, e fixtures dedicados de **CSO/ZSO/DLC**, filtro externo e 33+ categorias no aparelho.
+> **Não testado em hardware nesta rodada:** PSP-1000/2000/E1000, **PSP Go (`ef0:`)**, firmware **6.60**, **PRO-C2**, **LME**, cartões **≥ 128 GB**, e fixtures dedicados de **CSO/ZSO/DLC** e 33+ categorias no aparelho.
 
 ## 🐛 Reportar Bugs (Issues)
 

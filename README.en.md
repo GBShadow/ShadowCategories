@@ -24,9 +24,9 @@ Modernize and harden `category_lite.prx` for the current PSP ecosystem:
 - **Validated device:** **PSP-3000** (non-Go, `ms0:`)
 - **Firmware / CFW:** **6.61 with ARK-4 cIPL** (`PLUGINS.TXT`: `vsh, ms0:/seplugins/category_lite.prx, on`)
 - **Media tested:** **7.46 GB FAT32** Memory Stick / adapter
-- **Validated artifact:** `category_lite.prx` (`CONFIG_LANG=pt`, `48,850` bytes, `sha256=bedd4bd5bc3bb331fba792dcef21c135172c69fa1a000d269c870bc5920fd6a2`, built with `psp-gcc 15.2.0` / `0` warnings)
+- **Validated artifact:** `category_lite.prx` (`CONFIG_LANG=pt`, commit `964654d`, `49,322` bytes, `sha256=433261a38bd78697f93023d8fac97629f17947ea30edbba2e2998bce7d0f6ea`, built with `psp-gcc 15.2.0` / `0` warnings)
 
-> **Not tested on hardware in this round:** PSP-1000/2000/E1000, **PSP Go (`ef0:`)**, firmware **6.60**, **PRO-C2**, **LME**, **128 GB+** cards, and dedicated on-device fixtures for **CSO/ZSO/DLC**, external filter files, and 33+ category fallback.
+> **Not tested on hardware in this round:** PSP-1000/2000/E1000, **PSP Go (`ef0:`)**, firmware **6.60**, **PRO-C2**, **LME**, **128 GB+** cards, and dedicated on-device fixtures for **CSO/ZSO/DLC** and 33+ category fallback.
 
 ---
 
@@ -110,7 +110,7 @@ ms0:/seplugins/category_lite.prx 1
 
 | Environment | Status | Evidence |
 | --- | --- | --- |
-| **PSP-3000 · 6.61 ARK-4 cIPL (`ms0:`, `M1`)** | **Validated (core / partial — see `tests/psp/resultados.md`)** | Boot via `PLUGINS.TXT`, 4 System Settings options with PT-BR accents, **fast 32/32 Folder mode categories** (`HijackGameClass_66x(32)`), `ERR-001` fixed (`filebuf[64]`), final `48,850`-byte PRX confirmed working |
+| **PSP-3000 · 6.61 ARK-4 cIPL (`ms0:`, `M1`)** | **Validated (core + smoke — see `tests/psp/resultados.md`)** | Boot via `PLUGINS.TXT`, 4 PT-BR options with accents, **fast 32/32 Folder mode categories** (`HijackGameClass_66x(32)`), `ERR-001` fixed (`filebuf[64]`), empty category hidden, filter without trailing LF, 47-char `category/folder` path, `XX` prefix stripping + `SemPrefixo` kept intact, `Uncategorized` last in both sort modes, and all 3 modes (*Folders*, *Contextual menu*, *Multi MS*) OK |
 | **Non-Go PSP · 6.60 ARK-4 (`M1b`), PRO-C2 (`M2/M3`), LME (`M4/M5`)** | **NO EVIDENCE** | No hardware available in this round (`HijackGameClass_66x` signature check guards against partial patches) |
 | **FAT32 ≥ 128 GB card (`M6`) / CSO / ZSO / DLC** | **NO EVIDENCE** | No media/fixtures available in this round |
 | **PSP Go · 6.61 ARK-4 (`ef0:`, `M7`)** | **NO EVIDENCE** | No PSP Go hardware available in this round |
