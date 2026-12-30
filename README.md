@@ -133,7 +133,7 @@ make test-host
 
 | Ambiente | Status | Evidência |
 | --- | --- | --- |
-| **PSP-3000 · 6.61 ARK-4 cIPL (`ms0:`, `M1`)** | **Validado (núcleo + smoke — ver `tests/psp/resultados.md`)** | Boot via `PLUGINS.TXT`, 4 opções PT-BR com acentos e todas as opções abrindo na 1ª tentativa (`ERR-002`), **32/32 categorias rápidas** (`HijackGameClass_66x(32)`), `ERR-001` corrigido (`filebuf[64]`), categoria vazia ocultada, filtro sem `\n` final, caminho `categoria/pasta` 47 chars, prefixo `XX` + `SemPrefixo` inteiro, `Sem categoria` por último em ambos os modos de ordenação e 3 modos (*Pastas*, *Menu contextual*, *Múltiplos MS*) OK |
+| **PSP-3000 · 6.61 ARK-4 cIPL (`ms0:`, `M1`)** | **Validado (núcleo + smoke + `ERR-002` + `ERR-003` — ver `tests/psp/resultados.md`)** | Boot via `PLUGINS.TXT`, 4 opções PT-BR na 1ª abertura (`ERR-002`), **32/32 categorias rápidas**, fallback nativo com **33 categorias** (`SC-02`/`ERR-003`), validação `gcread` (10 opcodes), fronteira física **`146/255` aceitos e `256/279` ignorados** (`SC-03`/`SC-04`), `ERR-001` (`filebuf[64]`), categoria vazia oculta, filtro sem `\n` final, prefixo `XX` + `SemPrefixo` inteiro, `Sem categoria` por último e 3 modos OK |
 | **PSP não-Go · 6.60 ARK-4 (`M1b`), PRO-C2 (`M2/M3`), LME (`M4/M5`)** | **SEM EVIDÊNCIA** | Sem hardware disponível nesta rodada (assinatura `HijackGameClass_66x` protege contra patch parcial) |
 | **Cartão FAT32 ≥ 128 GB (`M6`) / CSO / ZSO / DLC** | **SEM EVIDÊNCIA** | Sem mídia/fixtures nesta rodada |
 | **PSP Go · 6.61 ARK-4 (`ef0:`, `M7`)** | **SEM EVIDÊNCIA** | Sem hardware PSP Go disponível nesta rodada |
@@ -145,9 +145,9 @@ make test-host
 - **Dispositivo validado:** **PSP-3000** (não-Go, `ms0:`)
 - **Firmware / CFW:** **6.61 com ARK-4 cIPL** (`PLUGINS.TXT`: `vsh, ms0:/seplugins/category_lite.prx, on`)
 - **Mídia testada:** Memory Stick / adaptador **FAT32 de 7,46 GB**
-- **Artefato validado:** `category_lite.prx` (`CONFIG_LANG=pt`, commit `2f715c2`, `50.050` bytes, `sha256=b6c335b2c0a3818f0f629fbf6a44b7253332bc314f30dbc9107318efbb1897ed`, compilado com `psp-gcc 15.2.0` / `0` warnings)
+- **Artefato validado:** `category_lite.prx` (`CONFIG_LANG=pt`, commit `6c1e116`, `51.154` bytes, `sha256=73b96e457e06847d232a66a5fba7d3718242b66469ec7e56946a73c9ff6b54db`, compilado com `psp-gcc 15.2.0` / `0` warnings)
 
-> **Não testado em hardware nesta rodada:** PSP-1000/2000/E1000, **PSP Go (`ef0:`)**, firmware **6.60**, **PRO-C2**, **LME**, cartões **≥ 128 GB**, e fixtures dedicados de **CSO/ZSO/DLC** e 33+ categorias no aparelho.
+> **Não testado em hardware nesta rodada:** PSP-1000/2000/E1000, **PSP Go (`ef0:`)**, firmware **6.60**, **PRO-C2**, **LME**, cartões **≥ 128 GB**, e fixtures dedicados de **CSO/ZSO/DLC** no aparelho.
 
 ## 🐛 Reportar Bugs (Issues)
 

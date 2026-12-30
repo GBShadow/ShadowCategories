@@ -35,6 +35,7 @@ Qualquer desenvolvedor ou agente de IA que trabalhar neste projeto deve consulta
 | :--- | :--- | :--- | :--- |
 | `ERR-001` | [Overflow de 1 byte em filebuf[32] corrompe config.mode no load_filter()](./erros/ERR-001-overflow-filebuf-corrompe-config-mode.md) | 2026-12-30 | `ERR-001-overflow-filebuf-corrompe-config-mode.md` |
 | `ERR-002` | [GetSysconfItem nao dispara no 6.61 e causa menus com 2 opcoes na 1a abertura](./erros/ERR-002-sysconf-context-mode-atrasado-661.md) | 2026-12-30 | `ERR-002-sysconf-context-mode-atrasado-661.md` |
+| `ERR-003` | [Fallback 33+ criava 3 pastas vazias e validacao de 255 bytes omitia prefixo/EBOOT](./erros/ERR-003-fallback-33-e-caminho-fisico-255-bytes.md) | 2026-12-30 | `ERR-003-fallback-33-e-caminho-fisico-255-bytes.md` |
 
 ---
 

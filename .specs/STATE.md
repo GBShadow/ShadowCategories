@@ -22,14 +22,16 @@ Nenhuma decisão de arquitetura ativa. As escolhas de produto A1–A7 e a aborda
   - `T16` (`c9ddd22`, `ce2a036`, READMEs PT-BR + EN atualizados com hash validado no smoke).
   - `964654d`: validação de 13 opcodes em `ToggleCategoryMode`, `gc_utf8_to_unicode` via `sc_utf8_decode_one`, typo EN corrigido e `ascii30`/`ascii31` exatos sem `/`.
   - `2f715c2` (`ERR-002`): `context_mode` atualizado em `scePafGetTextPatched` (`gcs0..gcs3`) para as chamadas `GetPageNodeByID` anteriores a `vshGetRegistryValue` no 6.61; `HijackContext` clona sempre de `backup[0]`, invalida `backup` na troca de `mlist`/reload e reutiliza buffer persistente.
-  - **Smoke completo em hardware real (`M1`, PSP-3000 · 6.61 ARK-4 cIPL) aprovado pelo usuário** (`964654d` smoke + `2f715c2` `ERR-002` com todas as opções abrindo logo na 1ª tentativa no PRX `50.050` bytes `b6c335b2...`).
+  - `18b8f5d`: workflow CI/Release `.github/workflows/build.yml` + validação de 10 opcodes do 6.61 em `PatchGamePluginForGCread` + remoção de `UNCATEGORIZED` + comandos reais no `AGENTS.md`.
+  - `6c1e116` (`ERR-003`): `CheckFolderOverflowFallback` (`ToggleCategoryMode(0)` + `MODE_ALL` em `> 32`, reativação automática em `<= 32`), validação do caminho físico completo (`ms0:/PSP/GAME/<cat>/<pasta>/EBOOT.PBP` <= 255 bytes) e `.gitattributes` LF em `lang/*.txt`.
+  - **Validado em hardware real (`M1`, PSP-3000 · 6.61 ARK-4 cIPL):** `ERR-002`, fallback nativo `33` categorias (`SC-02`), fronteira `146/255` aceitos e `256/279` ignorados (`SC-03`/`SC-04`) no PRX `51.154` bytes (`73b96e45...`).
 - **Verificação final:**
   - Host (`mingw32-make test-host`): **144 passed, 0 failed** (7 suítes).
   - Sensor de discriminação (Verifier): **5/5 mutações mortas**.
   - Builds Docker (`pspdev/pspdev@sha256:197b0f4e483ad9d1a24cf43a1656d2bd19ab372666421d181c37d2b5fbb0b945`, `psp-gcc 15.2.0`, `0` warnings):
-    - `en`: `50.026` bytes, `sha256=3b7bcea5bffffd9a701d9ebc69f80b34e6090b53b1f185b4c89255b47ac3f7d9`
-    - `pt`: `50.050` bytes, `sha256=b6c335b2c0a3818f0f629fbf6a44b7253332bc314f30dbc9107318efbb1897ed`
-- **Next step:** demais plataformas seguem `SEM EVIDÊNCIA` (fixtures de smoke já removidos de `D:\`).
+    - `en`: `51.110` bytes, `sha256=21dfc3048f02b649443f8ff0585747fb3944473f91ac4a0d83ce57123d65d5f0`
+    - `pt`: `51.154` bytes, `sha256=73b96e457e06847d232a66a5fba7d3718242b66469ec7e56946a73c9ff6b54db`
+- **Next step:** demais plataformas seguem `SEM EVIDÊNCIA` (fixtures `__T33_*` e `__PLIM_*` removidos de `D:\`, `10` pastas originais intactas).
 - **Blockers:** sem hardware para `M1b`, `M2`–`M7`, `M6` (`≥ 128 GB`), `CSO/ZSO/DLC` e **PSP Go (`ef0:`)**.
 - **Uncommitted files:** `.specs/`, `STATE.md`, `scripts/deploy-psp.ps1` e `tests/psp/`.
 - **Branch:** `master` (sem push).
