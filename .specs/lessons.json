@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "promote_threshold": 2,
+  "window_days": 45,
+  "quarantine_threshold": 2,
+  "next_id": 3,
+  "lessons": [
+    {
+      "id": "L-001",
+      "key": "ac_gap::never trust legacy comments claiming 6 30 6 6x modules removed fixed slot limits verify binary bounds on real hardware before shipping patches",
+      "text": "Never trust legacy comments claiming 6.30+/6.6x modules removed fixed slot limits; verify binary bounds on real hardware before shipping patches.",
+      "signal": "ac_gap",
+      "scope": "psp-vsh",
+      "status": "candidate",
+      "features": [
+        "modernizacao-category-lite"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mode.c:190 (psp-vsh)"
+      ],
+      "created": "2026-12-30T14:49:37Z",
+      "last_seen": "2026-12-30T14:49:37Z"
+    },
+    {
+      "id": "L-002",
+      "key": "ac_gap::size shared global path buffers with explicit margin and use snprintf a 1 byte nul overflow in bss silently zeroes the adjacent struct field",
+      "text": "Size shared global path buffers with explicit margin and use snprintf; a 1-byte NUL overflow in BSS silently zeroes the adjacent struct field.",
+      "signal": "ac_gap",
+      "scope": "c-buffers",
+      "status": "candidate",
+      "features": [
+        "modernizacao-category-lite"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "filter.c:90 (c-buffers)"
+      ],
+      "created": "2026-12-30T14:49:37Z",
+      "last_seen": "2026-12-30T14:49:37Z"
+    }
+  ]
+}
