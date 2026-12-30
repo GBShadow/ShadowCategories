@@ -27,7 +27,7 @@ static CategoryConfig prev_conf = {-1, -1, -1, -1, -1};
 
 extern int model;
 
-char filebuf[32];
+char filebuf[64];
 
 int load_config()
 {
