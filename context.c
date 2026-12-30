@@ -63,10 +63,11 @@ int PatchExecuteActionForContext(int *action, int *action_arg)
         return 2;
     } else if (*action == PSPMS_CONTEXT_SENTINEL || *action == PSPGO_CONTEXT_SENTINEL || *action == PSPMS_CONTEXT_SENTINEL+1 || *action == PSPGO_CONTEXT_SENTINEL+1) {
         location = get_location(*action);
+        int prev_loc = global_pos;
         global_pos = location;
         if(game_plug) {
-            if (*action_arg != last_action_arg[location]) {
-                kprintf("marking game_plugin for unload, %i != %i\n", *action_arg, last_action_arg[location]);
+            if (prev_loc != location || *action_arg != last_action_arg[location]) {
+                kprintf("marking game_plugin for unload, loc %i->%i, %i != %i\n", prev_loc, location, *action_arg, last_action_arg[location]);
                 unload = 1;
             }
         }
@@ -82,6 +83,9 @@ int PatchExecuteActionForContext(int *action, int *action_arg)
         if (!(uncategorized && (*action == PSPMS_CONTEXT_SENTINEL+1 || *action == PSPGO_CONTEXT_SENTINEL+1))) {
             // set category
             Category *p = (Category *)sce_paf_private_strtoul(context_items[location][*action_arg].text+4, NULL, 16);
+            if (!p) {
+                return -1;
+            }
             sce_paf_private_strncpy(category, &p->name, sizeof(category) - 1);
             category[sizeof(category) - 1] = '\0';
             kprintf("selected category: %s\n", category);

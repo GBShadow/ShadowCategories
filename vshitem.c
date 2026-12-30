@@ -19,6 +19,7 @@
  */
 
 #include "categories_lite.h"
+#include "catalog_rules.h"
 #include "psppaf.h"
 #include "stub_funcs.h"
 #include "utils.h"
@@ -239,11 +240,12 @@ wchar_t* scePafGetTextPatched(void *arg, char *name)
             // Memory Stick
         } else if (sce_paf_private_strncmp(name, GC_CATEGORY_PREFIX_MS, 4) == 0) {
             Category *p = (Category *) sce_paf_private_strtoul(name + 4, NULL, 16);
-            if(config.catsort) {
-                gc_utf8_to_unicode((wchar_t *) user_buffer, &p->name+2);
-            } else {
-                gc_utf8_to_unicode((wchar_t *) user_buffer, &p->name);
+            if (!p) {
+                return scePafGetText(arg, name);
             }
+            const char *cname = &p->name;
+            size_t skip = config.catsort ? sc_sort_prefix_len(cname, (size_t)sce_paf_private_strlen(cname)) : 0;
+            gc_utf8_to_unicode((wchar_t *) user_buffer, cname + skip);
             fix_text_padding((wchar_t *) user_buffer, scePafGetText(arg, "msgshare_ms"), 'M', 0x2122);
             return (wchar_t *) user_buffer;
         } else if (sce_paf_private_strcmp(name, GC_UNCATEGORIZED_MS) == 0) {
@@ -253,11 +255,12 @@ wchar_t* scePafGetTextPatched(void *arg, char *name)
             // Internal Storage
         } else if (sce_paf_private_strncmp(name, GC_CATEGORY_PREFIX_INTERNAL, 4) == 0) {
             Category *p = (Category *) sce_paf_private_strtoul(name + 4, NULL, 16);
-            if(config.catsort) {
-                gc_utf8_to_unicode((wchar_t *) user_buffer, &p->name+2);
-            } else {
-                gc_utf8_to_unicode((wchar_t *) user_buffer, &p->name);
+            if (!p) {
+                return scePafGetText(arg, name);
             }
+            const char *cname = &p->name;
+            size_t skip = config.catsort ? sc_sort_prefix_len(cname, (size_t)sce_paf_private_strlen(cname)) : 0;
+            gc_utf8_to_unicode((wchar_t *) user_buffer, cname + skip);
             fix_text_padding((wchar_t *) user_buffer, scePafGetText(arg, "msg_em"), 'M', 0x2122);
             return (wchar_t *) user_buffer;
         } else if (sce_paf_private_strcmp(name, GC_UNCATEGORIZED_INTERNAL) == 0) {

@@ -46,6 +46,9 @@ int PatchExecuteActionForMultiMs(int *action, int *action_arg)
         if(location != INVALID && (*action_arg != PSPMS_UNCAT_SENTINEL && *action_arg != PSPGO_UNCAT_SENTINEL)) {
             *action_arg -= (location == INTERNAL_STORAGE) ? PSPGO_MULTIMS_SENTINEL : PSPMS_MULTIMS_SENTINEL;
             p = (Category *) sce_paf_private_strtoul(vsh_items[location][*action_arg].text + 4, NULL, 16);
+            if (!p) {
+                return -1;
+            }
             sce_paf_private_strncpy(category, &p->name, sizeof(category) - 1);
             category[sizeof(category) - 1] = '\0';
             kprintf("using %s as category\n", category);
@@ -60,11 +63,12 @@ int PatchExecuteActionForMultiMs(int *action, int *action_arg)
             category[0] = '\0';
         }
 
+        int prev_loc = global_pos;
         global_pos = location;
 
         if (game_plug) {
-            if (*action_arg != last_action_arg[location]) {
-                kprintf("marking game_plugin for unload, %i != %i\n", *action_arg, last_action_arg[location]);
+            if (prev_loc != location || *action_arg != last_action_arg[location]) {
+                kprintf("marking game_plugin for unload, loc %i->%i, %i != %i\n", prev_loc, location, *action_arg, last_action_arg[location]);
                 unload = 1;
             }
         }

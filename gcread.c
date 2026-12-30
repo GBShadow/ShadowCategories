@@ -322,6 +322,10 @@ int sceIoDclosePatched(SceUID fd)
 {
     kprintf("closing dir, fd: %08X\n", fd);
     if(config.mode == MODE_FOLDER && fd == game_dfd) {
+        if (openfd >= 0) {
+            sceIoDclose(openfd);
+            openfd = -1;
+        }
         // add the uncategorized content in folder mode
         if(uncategorized) {
             AddCategory(folder_list, lang_container.msg_uncategorized, 1, global_pos);
